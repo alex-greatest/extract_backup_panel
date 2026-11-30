@@ -1,3 +1,4 @@
+using FlexRt.Export;
 using FlexRt.Export.ScreenEvents;
 using FlexRt.Export.ScreenObjects;
 using FlexRt.Model.Panel;
@@ -32,6 +33,8 @@ namespace FlexRt.Ui.Panel.Screens;
 /// <param name="Buttons">Подтверждённые свойства General кнопок по элементу объекта.</param>
 /// <param name="ButtonTexts">Тексты и картинки General кнопок открытой панели.</param>
 /// <param name="ButtonImages">Исходные картинки оформления и графических подписей кнопок.</param>
+/// <param name="SymbolicFields">Свойства General символических полей по элементу объекта.</param>
+/// <param name="Strings">Строки подписей символических полей на языках панели.</param>
 public sealed record ScreenItem(
     Screen Screen,
     string Name,
@@ -47,4 +50,6 @@ public sealed record ScreenItem(
     IReadOnlyDictionary<(int ScreenIndex, VarReference Element), IReadOnlyList<ScreenEventView>> ObjectEvents,
     IReadOnlyDictionary<VarReference, ButtonGeneral> Buttons,
     ButtonTexts ButtonTexts,
-    ButtonImages ButtonImages);
+    ButtonImages ButtonImages,
+    IReadOnlyDictionary<VarReference, SymbolicFieldGeneral> SymbolicFields,
+    LanguageStrings Strings);

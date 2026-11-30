@@ -1,6 +1,7 @@
 using FlexRt.Binary;
 using FlexRt.Model.Panel;
 using FlexRt.Model.Panel.Screens;
+using FlexRt.Parsing.Panel.Screens.Objects;
 
 namespace FlexRt.Parsing.Panel.Screens.Buttons.Captions;
 
@@ -18,18 +19,6 @@ internal static class ButtonListReader
 
     /// <summary>Код прямого UInt; остальные типы селектора в этих опытах не проверены.</summary>
     private const int UIntType = 0x12;
-
-    /// <summary>Обычные диапазоны SYMB, в отличие от списка битов.</summary>
-    private const int RangeMode = 1;
-
-    /// <summary>Две границы по u32 на диапазон.</summary>
-    private const int RangeSize = 8;
-
-    /// <summary>Заголовок текстовых подписей по 4 байта, steps-buttons.</summary>
-    private const long TextHeader = 0x00040100;
-
-    /// <summary>Заголовок ссылок картинок по 4 байта, steps-buttons.</summary>
-    private const long PictureHeader = 0x00040200;
 
     /// <summary>Прочитать список; неподтверждённый режим или тип тега сохраняет Entries null.</summary>
     /// <returns>Список; ссылки нет — null.</returns>
@@ -70,32 +59,17 @@ internal static class ButtonListReader
         ElementLink.Item(doc, tagTable, tag.Index, "список кнопки");
         ButtonDataReader.Check(item, end, 4, table.Name);
         var p = item.Offset;
-        var count = b.D2(p + end);
         var tagType = doc.Tags.FirstOrDefault(t => t.Index == tag.Index + 1)?.TypeCode;
-        if (b.D2(p + end + 2) != RangeMode || tagType != UIntType)
-        {
-            return new ButtonCaptionList(tag, null);
-        }
-        var header = end + 4 + count * (long)RangeSize;
-        ButtonDataReader.Check(item, header, 4, table.Name);
         var text = mode == ButtonMode.TextList;
-        var expected = text ? TextHeader : PictureHeader;
-        if (b.D4(p + header) != expected)
+        if (tagType != UIntType || SymbolListLayout.Read(b, item, end, text, "кнопки") is not { } layout)
         {
             return new ButtonCaptionList(tag, null);
         }
-        // У текстового списка перед подписями диапазонов находится ещё одно u32 (в опыте 0).
-        var values = header + (text ? 8 : 4);
-        ButtonDataReader.Check(item, values, count * 4L, table.Name);
-        if (values + count * 4L != item.Length || text && b.D4(p + header + 4) != 0)
+        var entries = new List<ButtonListEntry>(layout.Count);
+        for (var i = 0; i < layout.Count; i++)
         {
-            return new ButtonCaptionList(tag, null);
-        }
-        var entries = new List<ButtonListEntry>(count);
-        for (var i = 0; i < count; i++)
-        {
-            var range = p + end + 4 + i * (long)RangeSize;
-            var value = p + values + i * 4L;
+            var range = p + layout.Ranges + i * (long)SymbolListLayout.RangeSize;
+            var value = p + layout.Values + i * (long)SymbolListLayout.ValueSize;
             var caption = text
                 ? new ButtonCaption(ButtonDataReader.TextIndex(doc, b.D4(value), table.Name, value), null)
                 : new ButtonCaption(null, ButtonDataReader.Picture(doc, value, table.Name));

@@ -6,6 +6,7 @@
 @{
     var field = Item.Fields.GetValueOrDefault(Object.Element);
     var button = Item.Buttons.GetValueOrDefault(Object.Element);
+    var symbolicField = Item.SymbolicFields.GetValueOrDefault(Object.Element);
 }
 @* RadzenTabs запоминает содержимое вкладок: при смене объекта вкладки пересоздаются. *@
 <RadzenTabs @key="Object" class="inspector-tabs" SelectedIndex="SelectedIndex" SelectedIndexChanged="SelectedIndexChanged">
@@ -14,6 +15,7 @@
             <ObjectProperties Object="Object" Field="field" Language="Language"
                               Tooltip="@Item.Tooltips.Text(Object.Element, Language)" Tags="Tags"
                               Button="button" ButtonTexts="Item.ButtonTexts"
+                              SymbolicField="symbolicField" Strings="Item.Strings"
                               Section="@Section" SectionChanged="SectionChanged" />
         </RadzenTabsItem>
         <RadzenTabsItem Text="Animations">

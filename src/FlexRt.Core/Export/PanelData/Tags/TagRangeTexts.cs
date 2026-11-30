@@ -10,7 +10,7 @@ public static class TagRangeTexts
     /// <returns>Значение для просмотра.</returns>
     public static string Value(TagRange? range, TagRangeLimit? limit) => range switch
     {
-        null => "нет данных в FWC",
+        null => "Нет в файле",
         { IsRead: false } => "не прочитано",
         _ => limit?.Tag ?? limit?.Value?.ToString("G", CultureInfo.InvariantCulture) ?? "не задано"
     };

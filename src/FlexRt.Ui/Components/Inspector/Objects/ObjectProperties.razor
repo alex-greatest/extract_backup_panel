@@ -16,6 +16,10 @@
             case General when Field is { } field:
                 <IoFieldGeneralProperties Field="field" PlcTag="_plcTag" Address="_address" DataType="_dataType" />
                 break;
+            case General when SymbolicField is { } symbolicField && Strings is { } strings:
+                <SymbolicFieldGeneralProperties Field="symbolicField" PlcTag="_plcTag" Address="_address"
+                                                DataType="_dataType" Strings="strings" Language="Language" />
+                break;
             case General when Button is { } button && ButtonTexts is { } texts:
                 <ButtonGeneralProperties Button="button" Texts="texts" Language="Language" />
                 break;
@@ -107,7 +111,7 @@
                 break;
             case Miscellaneous when Field is { } f:
                 <MiscellaneousProperties ObjectName="@Object.Name" Tooltip="@Tooltip">
-                    <ObjectRow Name="Tab order" Value="@((ReportCell?)f.TabOrder ?? "нет в файле")" />
+                    <ObjectRow Name="Tab order" Value="@((ReportCell?)f.TabOrder ?? NotInFile)" />
                 </MiscellaneousProperties>
                 break;
             case Miscellaneous when IsButton:
@@ -221,6 +225,12 @@
     /// <summary>Тексты и имена файлов картинок General кнопки.</summary>
     [Parameter] public ButtonTexts? ButtonTexts { get; set; }
 
+    /// <summary>General выбранного символического поля.</summary>
+    [Parameter] public SymbolicFieldGeneral? SymbolicField { get; set; }
+
+    /// <summary>Строки подписей на языках панели.</summary>
+    [Parameter] public LanguageStrings? Strings { get; set; }
+
     /// <summary>I/O field объекта; объект другого типа — <c>null</c>.</summary>
     [Parameter]
     public IoField? Field { get; set; }
@@ -254,7 +264,8 @@
     private ReportCell[]? TagRow()
     {
         var name = Tags?.Columns.ToList().IndexOf(TagsTable.NameColumn) ?? -1;
-        return name < 0 || Field?.Tag is not { } tag ? null : Tags!.Rows.FirstOrDefault(r => r[name].Display == tag);
+        var tag = Field?.Tag ?? SymbolicField?.Tag;
+        return name < 0 || tag is null ? null : Tags!.Rows.FirstOrDefault(r => r[name].Display == tag);
     }
 
     /// <summary>
@@ -275,6 +286,5 @@
         : IsButton ? ButtonSections : ObjectSections;
 
     /// <summary>Выбран объект кнопки, в том числе с отдельным нажатым состоянием.</summary>
-    private bool IsButton => Object.Table is "VIEW_BUTTONS" or "VIEW_STATEBUTTO";
-
+    private bool IsButton => SymbolicField is null && Object.Table is "VIEW_BUTTONS" or "VIEW_STATEBUTTO";
 }

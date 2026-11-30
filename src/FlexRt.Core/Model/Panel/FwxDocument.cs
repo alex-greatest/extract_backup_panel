@@ -73,6 +73,9 @@ public sealed class FwxDocument
     public List<ScreenObject> ScreenObjects { get; } = [];
     /// <summary>I/O field объектов экранов (VIEW_IN, VIEW_OUT), по элементу один раз, в порядке <see cref="ScreenObjects"/>.</summary>
     public List<IoField> IoFields { get; } = [];
+
+    /// <summary>Свойства General символических полей по элементам объектов экранов.</summary>
+    public List<SymbolicFieldGeneral> SymbolicFields { get; } = [];
     /// <summary>Свойства General кнопок, по элементу один раз; неподтверждённые виды не включаются.</summary>
     public List<ButtonGeneral> Buttons { get; } = [];
     /// <summary>Имена VB-скриптов из FUNC_COMMONSCRI в порядке номеров из FUNC_SCRIPT.</summary>

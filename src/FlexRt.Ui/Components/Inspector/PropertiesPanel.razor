@@ -196,7 +196,7 @@ else
     /// <summary>
     /// Заголовок панели: у строки раздела — первая ячейка и раздел (<c>Screen Number [HMI tags]</c>), у картинки — имя файла
     /// (<c>PICTURE_5.png [Картинки]</c>), у объекта, выбранного на холсте, — имя и тип (<c>I/O field_1 [I/O field]</c>, у
-    /// другого объекта — таблица), у экрана — имя и вид, иначе — «Свойства».
+    /// символического поля — Symbolic I/O field, у другого объекта — таблица), у экрана — имя и вид, иначе — «Свойства».
     /// </summary>
     /// <returns>Текст заголовка.</returns>
     private string HeadTitle()
@@ -215,11 +215,18 @@ else
             {
                 return "Свойства";
             }
-            return Selection.Of(Item) is { } o ? $"{o.Name} [{(Field(o) is null ? o.Table : "I/O field")}]" : $"{Item.Name} [{Item.Kind}]";
+            return Selection.Of(Item) is { } o ? $"{o.Name} [{ObjectType(o)}]" : $"{Item.Name} [{Item.Kind}]";
         }
         var first = Row.Section.Table.Rows[Row.Index][0].Display;
         return $"{(first == "" ? $"Строка {Row.Index + 1}" : first)} [{Row.Section.Title}]";
     }
+
+    /// <summary>Имя распознанного типа объекта или таблицы его записи.</summary>
+    /// <returns>Тип для заголовка инспектора.</returns>
+    private string ObjectType(ScreenObject obj) =>
+        Item?.SymbolicFields.ContainsKey(obj.Element) == true
+            ? "Symbolic I/O field"
+            : Item?.Fields.ContainsKey(obj.Element) == true ? "I/O field" : obj.Table;
 
     /// <summary>
     /// Вкладка Animations: Visibility экрана (<see cref="ScreenAnimations"/>) из колонок Visibility строки листа; объект не
@@ -247,10 +254,6 @@ else
 
     /// <summary>Выбор объекта сменился — перерисовать панель.</summary>
     private void OnSelectionChanged() => InvokeAsync(StateHasChanged);
-
-    /// <summary>I/O field выбранного объекта экрана (<see cref="ScreenItem.Fields"/>).</summary>
-    /// <returns>Поле; объект другого типа или экран не выбран — <c>null</c>.</returns>
-    private IoField? Field(ScreenObject selected) => Item?.Fields.GetValueOrDefault(selected.Element);
 
     /// <summary>Строки вкладки Info: уровня <see cref="TranscriptLevel.Info"/>.</summary>
     /// <returns>Строки в порядке текста.</returns>

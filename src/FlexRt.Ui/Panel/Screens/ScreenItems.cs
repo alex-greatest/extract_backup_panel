@@ -44,6 +44,8 @@ public static class ScreenItems
         var buttons = doc.Buttons.ToDictionary(b => b.Element);
         var buttonTexts = new ButtonTexts(doc);
         var buttonImages = new ButtonImages(doc);
+        var symbolicFields = doc.SymbolicFields.ToDictionary(field => field.Element);
+        var strings = LanguageStrings.Of(doc);
         var objectEvents = ObjectEvents(doc.ScreenObjects, fields, buttons, events);
         return
         [
@@ -62,7 +64,9 @@ public static class ScreenItems
                 objectEvents,
                 buttons,
                 buttonTexts,
-                buttonImages))
+                buttonImages,
+                symbolicFields,
+                strings))
         ];
     }
 

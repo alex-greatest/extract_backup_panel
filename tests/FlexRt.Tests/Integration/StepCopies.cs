@@ -39,6 +39,12 @@ public static class StepCopies
     /// </summary>
     public const string IoField = "data/real/steps-iofield";
 
+    /// <summary>
+    /// General символического поля на Root screen Project1 (TIA V21, TP700 Comfort): режимы, число видимых записей,
+    /// список одного бита, TwoState, запись по умолчанию, номера битов и отрицательные диапазоны.
+    /// </summary>
+    public const string SymbolicGeneral = "data/real/steps-symbolic-general/results";
+
     /// <summary>Папка шаговых копий; её нет — провал теста с сообщением, что копии вне git.</summary>
     /// <param name="folder">Папка копий относительно корня репозитория.</param>
     /// <returns>Абсолютный путь к папке.</returns>
