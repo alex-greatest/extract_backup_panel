@@ -35,6 +35,9 @@
             case Appearance when Field is { } f:
                 <IoFieldAppearanceProperties Field="f" />
                 break;
+            case Appearance when SymbolicField is { } symbolicField:
+                <SymbolicFieldAppearanceProperties Field="symbolicField" />
+                break;
             case Appearance when Button is { } button:
                 <ButtonAppearanceProperties Button="button" />
                 break;
@@ -191,6 +194,9 @@
     /// <summary>Разделы объекта другого типа: известны только имя, таблица и положение.</summary>
     private static readonly string[] ObjectSections = [General, Layout];
 
+    /// <summary>Разобранные разделы символического поля в порядке свойств TIA.</summary>
+    private static readonly string[] SymbolicSections = [General, Appearance, Layout];
+
     /// <summary>Разделы кнопки в порядке свойств TIA.</summary>
     private static readonly string[] ButtonSections =
         [General, Appearance, FillPattern, Design, Layout, TextFormat, Flashing, StylesDesigns, Miscellaneous, Security];
@@ -279,11 +285,15 @@
         return row is not null && index >= 0 ? row[index] : "";
     }
 
-    /// <summary>Разделы слева по типу объекта: I/O field, кнопка или прочий объект.</summary>
+    /// <summary>Разделы слева по типу объекта: I/O field, символическое поле, кнопка или прочий объект.</summary>
     /// <returns>Имена разделов.</returns>
-    private string[] Sections() => Field is not null
-        ? FieldSections
-        : IsButton ? ButtonSections : ObjectSections;
+    private string[] Sections() => (Field, SymbolicField, IsButton) switch
+    {
+        (not null, _, _) => FieldSections,
+        (_, not null, _) => SymbolicSections,
+        (_, _, true) => ButtonSections,
+        _ => ObjectSections
+    };
 
     /// <summary>Выбран объект кнопки, в том числе с отдельным нажатым состоянием.</summary>
     private bool IsButton => SymbolicField is null && Object.Table is "VIEW_BUTTONS" or "VIEW_STATEBUTTO";

@@ -1,0 +1,45 @@
+@using FlexRt.Model.Panel.Screens
+
+@if (Field.Appearance is not { } appearance)
+{
+    <div class="muted">Appearance не прочитана</div>
+}
+else
+{
+    var (border, text, fill, _) = appearance;
+    <div class="object-blocks">
+        <div class="object-column">
+            <PropertyGroup Title="Background">
+                <ObjectRow Name="Color" Value="@Color(fill?.ColorRgb)" Control="ObjectRowControl.Combo"
+                           Disabled="@(fill?.Transparent == true)" />
+                <ObjectRow Name="Fill pattern" Value="@SymbolicFieldTexts.FillPattern(fill)" Control="ObjectRowControl.Combo"
+                           Disabled="@(Field.Mode is SymbolicFieldMode.Input or SymbolicFieldMode.InputOutput)" />
+            </PropertyGroup>
+            <PropertyGroup Title="Text">
+                <ObjectRow Name="Color" Value="@Color(text?.ColorRgb)" Control="ObjectRowControl.Combo" />
+            </PropertyGroup>
+        </div>
+        <div class="object-column">
+            <PropertyGroup Title="Border">
+                <ObjectRow Name="Width" Value="@((ReportCell?)border?.Width ?? SymbolicFieldTexts.NotRead)" Control="ObjectRowControl.Spin" />
+                <ObjectRow Name="Style" Value="@SymbolicFieldTexts.EdgeStyle(border?.EdgeStyle)" Control="ObjectRowControl.Combo" />
+                <ObjectRow Name="Color" Value="@Color(border?.ColorRgb)" Control="ObjectRowControl.Combo" />
+                <ObjectRow Name="Background color" Value="@Color(border?.BackColorRgb)" Control="ObjectRowControl.Combo"
+                           Disabled="@(border?.EdgeStyle == SolidEdge)" />
+            </PropertyGroup>
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>Код стиля рамки Solid: для него Background color рамки неактивен.</summary>
+    private const int SolidEdge = 1;
+
+    /// <summary>Свойства выбранного символического поля.</summary>
+    [Parameter, EditorRequired]
+    public SymbolicFieldGeneral Field { get; set; } = null!;
+
+    /// <summary>Цвет с образцом RGB либо сообщение о непрочитанном значении.</summary>
+    /// <returns>Ячейка свойства.</returns>
+    private static ReportCell Color(int? rgb) => rgb is { } color ? RgbText.Cell(color) : SymbolicFieldTexts.NotRead;
+}

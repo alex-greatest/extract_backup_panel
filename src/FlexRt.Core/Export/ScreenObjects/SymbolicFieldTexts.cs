@@ -2,7 +2,7 @@ using FlexRt.Model.Panel.Screens;
 
 namespace FlexRt.Export.ScreenObjects;
 
-/// <summary>Тексты General символического поля для панели свойств: режим, подписи состояний и записей списка.</summary>
+/// <summary>Тексты General, Appearance и образца холста символического поля.</summary>
 public static class SymbolicFieldTexts
 {
     /// <summary>Подстановка текста из вложенного списка в шаблоне TEXTCOMPOSER A603A0097.</summary>
@@ -10,6 +10,9 @@ public static class SymbolicFieldTexts
 
     /// <summary>Обозначение динамической подстановки списка в тексте записи.</summary>
     private const string DynamicText = "[динамический текст]";
+
+    /// <summary>Обозначение непрочитанного свойства оформления.</summary>
+    public const string NotRead = "не прочитано";
 
     /// <summary>Имя пользовательского текстового списка в pdata.fwc не сохраняется.</summary>
     public const string ListNameAbsent = "Нет в файле";
@@ -25,6 +28,25 @@ public static class SymbolicFieldTexts
         _ => "?"
     };
 
+    /// <summary>Стиль рамки; пунктирные варианты в проверенных FWC имеют общий код 3.</summary>
+    /// <returns>Название стиля рамки или «не прочитано».</returns>
+    public static string EdgeStyle(int? code) => code switch
+    {
+        1 => "Solid",
+        2 => "Double line",
+        3 => "Dash / Dot / DashDot / DashDotDot",
+        _ => NotRead
+    };
+
+    /// <summary>Заливка символического поля: Solid или Transparent (у Input/Input-output в FWC всегда Solid).</summary>
+    /// <returns>Название заливки или «не прочитано».</returns>
+    public static string FillPattern(ButtonFill? fill) => fill switch
+    {
+        null => NotRead,
+        { Transparent: true } => "Transparent",
+        _ => "Solid"
+    };
+
     /// <summary>Текст состояния TwoState на выбранном языке.</summary>
     /// <returns>Строка состояния, пустая подпись или «?» при непрочитанной ссылке.</returns>
     public static string StateText(LanguageStrings strings, int language, int? index, bool read) =>
@@ -38,5 +60,27 @@ public static class SymbolicFieldTexts
         return entry.Dynamic
             ? text.Length == 0 ? DynamicText : text.Replace(ListPlaceholder, DynamicText, StringComparison.Ordinal)
             : text;
+    }
+
+    /// <summary>Образец текста для холста на выбранном языке: Text off у TwoState или запись для 0 / по умолчанию / первая.</summary>
+    /// <returns>Текст для отображения на холсте; записей или языков нет — пустая строка.</returns>
+    public static string Sample(SymbolicFieldGeneral field, LanguageStrings strings, int? language)
+    {
+        if ((LanguageChoice.Kept(strings.Languages, language) ?? LanguageChoice.First(strings.Languages)) is not { } lcid)
+        {
+            return "";
+        }
+        if (field.Mode == SymbolicFieldMode.TwoState)
+        {
+            return field is { StateTextsRead: true, OffTextIndex: { } offIndex } ? strings.Text(lcid, offIndex) : "";
+        }
+        if (field.Entries is not { Count: > 0 } entries)
+        {
+            return "";
+        }
+        var chosen = (!field.ListUsesBitNumbers ? entries.FirstOrDefault(e => e is { From: <= 0, To: >= 0 }) : null)
+            ?? entries.FirstOrDefault(e => e.From is null)
+            ?? entries[0];
+        return EntryText(strings, lcid, chosen);
     }
 }

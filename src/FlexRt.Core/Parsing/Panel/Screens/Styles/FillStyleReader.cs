@@ -19,6 +19,9 @@ internal static class FillStyleReader
     /// <summary>Наименьшая длина элемента: до конца цвета.</summary>
     private const int MinLength = ColorOffset + 3;
 
+    /// <summary>Наименьшая длина элемента с байтом прозрачности (+0x17: 0x00 — Solid, 0xff — Transparent).</summary>
+    private const int TransparentMinLength = ColorOffset + 4;
+
     /// <summary>Прочитать цвет фона по ссылке из элемента объекта.</summary>
     /// <param name="doc">Документ панели.</param>
     /// <param name="table">Таблица (Id из ссылки, имя — Table).</param>
@@ -30,5 +33,22 @@ internal static class FillStyleReader
     {
         var item = StyleElement.Item(doc, table, index, MinLength, owner);
         return new FillStyle(StyleElement.Rgb(doc.Binary, item.Offset + ColorOffset));
+    }
+
+    /// <summary>Прочитать цвет и признак прозрачности заливки из PS_Fill_Color (+0x17: 0x00 — Solid, 0xff — Transparent).</summary>
+    /// <param name="doc">Документ панели.</param>
+    /// <param name="table">Таблица PS_Fill_Color.</param>
+    /// <param name="index">Номер элемента из ссылки, с нуля.</param>
+    /// <param name="owner">Чья ссылка — для сообщения.</param>
+    /// <returns>Цвет и прозрачность заливки.</returns>
+    /// <exception cref="FwxFormatException">Элемент короткий или байт прозрачности не подтверждён.</exception>
+    public static ButtonFill ReadWithTransparency(FwxDocument doc, TocEntry table, int index, string owner)
+    {
+        var item = StyleElement.Item(doc, table, index, TransparentMinLength, owner);
+        var p = item.Offset + ColorOffset;
+        var alpha = doc.Binary.D1(p + 3);
+        return alpha is 0 or 0xff
+            ? new ButtonFill(StyleElement.Rgb(doc.Binary, p), alpha == 0xff)
+            : throw new FwxFormatException(table.Name, p + 3, $"признак прозрачности заливки ({owner}) 0x{alpha:X} не разобран");
     }
 }

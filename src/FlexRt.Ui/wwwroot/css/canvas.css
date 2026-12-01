@@ -89,8 +89,9 @@
     transform: translate(var(--io-snap-x, 0), var(--io-snap-y, 0));
 }
 
-/* Кнопка: исходная рамка TILED_PICTURE, эффективная заливка и ненажатая подпись из FWC. */
-.screen-object.panel-button {
+/* Кнопка и символическое поле: рамка, заливка и текст рисуются внутри дочерних слоёв. */
+.screen-object.panel-button,
+.screen-object.symbolic-field {
     box-shadow: none;
     background: transparent;
 }
@@ -99,14 +100,28 @@
 .button-border,
 .button-skin,
 .button-picture-area,
-.button-text {
+.button-text,
+.symbolic-face,
+.symbolic-border,
+.symbolic-text,
+.symbolic-arrow {
     position: absolute;
-    inset: 0;
     box-sizing: border-box;
     pointer-events: none;
 }
 
-.button-face {
+.button-face,
+.button-border,
+.button-skin,
+.button-picture-area,
+.button-text,
+.symbolic-face,
+.symbolic-border {
+    inset: 0;
+}
+
+.button-face,
+.symbolic-face {
     overflow: hidden;
 }
 
@@ -129,10 +144,11 @@
     white-space: pre;
 }
 
-.button-glyph {
+.button-glyph,
+.symbolic-glyph {
     flex: none;
     white-space: pre;
-    transform: translateX(var(--button-snap-x, 0));
+    transform: translateX(var(--text-snap-x, 0));
 }
 
 .button-caption {
@@ -148,6 +164,19 @@
 .button-picture-area {
     display: flex;
     overflow: hidden;
+}
+
+.symbolic-text {
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    white-space: pre;
+}
+
+.symbolic-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 /* выбранный щелчком объект — как в редакторе TIA: восемь маркеров 6×6 (синяя рамка, голубая середина) внутри объекта

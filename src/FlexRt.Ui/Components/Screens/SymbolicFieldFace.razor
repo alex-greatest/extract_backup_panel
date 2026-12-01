@@ -1,0 +1,104 @@
+@using FlexRt.Model.Panel.Screens
+
+@if (Field.Appearance is { } appearance)
+{
+    var hasDropDown = Field.Mode is SymbolicFieldMode.Input or SymbolicFieldMode.InputOutput;
+    <div class="symbolic-face" style="@SymbolicFieldCss.Background(appearance.Fill)">
+        <div class="symbolic-border" style="@SymbolicFieldCss.Border(appearance.Border)"></div>
+        @if (_text.Length > 0)
+        {
+            <div class="symbolic-text" style="@SymbolicFieldCss.Text(appearance, Bounds, _font, _textWidth, hasDropDown)">
+                @if (_glyphs is not null)
+                {
+                    foreach (var (glyph, width) in _glyphs)
+                    {
+                        <span class="symbolic-glyph" style="width:@(width)px;">@glyph</span>
+                    }
+                }
+                else
+                {
+                    @_text
+                }
+            </div>
+        }
+        @if (hasDropDown)
+        {
+            <div class="symbolic-arrow" style="@SymbolicFieldCss.ArrowArea(appearance, Bounds)" aria-hidden="true">
+                <svg viewBox="0 0 10 6" width="9" height="6">
+                    <path d="M1 1 L5 5 L9 1 Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />
+                </svg>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>Символическое поле с прочитанным оформлением.</summary>
+    [Parameter, EditorRequired]
+    public SymbolicFieldGeneral Field { get; set; } = null!;
+
+    /// <summary>Размер поля на панели.</summary>
+    [Parameter, EditorRequired]
+    public ScreenRect Bounds { get; set; }
+
+    /// <summary>Строки языков STRINGSTORE открытой панели.</summary>
+    [Parameter, EditorRequired]
+    public LanguageStrings Strings { get; set; } = null!;
+
+    /// <summary>Выбранный язык Runtime; null — первый язык.</summary>
+    [Parameter]
+    public int? Language { get; set; }
+
+    /// <summary>Образец текста поля на выбранном языке.</summary>
+    private string _text = "";
+
+    /// <summary>Шрифт поля на выбранном языке.</summary>
+    private PanelFont? _font;
+
+    /// <summary>Целочисленные ширины символов образца текста.</summary>
+    private IReadOnlyList<(char Glyph, int Width)>? _glyphs;
+
+    /// <summary>Суммарная ширина измеренных глифов в пикселях экрана.</summary>
+    private int? _textWidth;
+
+    /// <summary>Поле прошлой отрисовки для пропуска повторных измерений при щелчках и масштабировании.</summary>
+    private SymbolicFieldGeneral? _lastField;
+
+    /// <summary>Размер поля прошлой отрисовки.</summary>
+    private ScreenRect _lastBounds;
+
+    /// <summary>Таблица строк прошлой отрисовки.</summary>
+    private LanguageStrings? _lastStrings;
+
+    /// <summary>Язык прошлой отрисовки.</summary>
+    private int? _lastLanguage;
+
+    /// <summary>Нужно ли перерисовать компонент после последнего обновления параметров.</summary>
+    private bool _shouldRender = true;
+
+    /// <summary>Пропустить повторное измерение глифов и перерисовку, если параметры поля не изменились.</summary>
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(Field, _lastField)
+            && Bounds == _lastBounds
+            && ReferenceEquals(Strings, _lastStrings)
+            && Language == _lastLanguage)
+        {
+            _shouldRender = false;
+            return;
+        }
+        _lastField = Field;
+        _lastBounds = Bounds;
+        _lastStrings = Strings;
+        _lastLanguage = Language;
+        _text = SymbolicFieldTexts.Sample(Field, Strings, Language);
+        _font = Field.Appearance is { } appearance ? SymbolicFieldCss.Font(appearance, Language) : null;
+        _glyphs = _font is null || _text.Length == 0 ? null : ScreenTextGlyphs.Measure(_text, _font);
+        _textWidth = _glyphs?.Sum(glyph => glyph.Width);
+        _shouldRender = true;
+    }
+
+    /// <summary>Перерисовывать только при изменении входных параметров.</summary>
+    /// <returns><c>true</c>, если параметры изменились с прошлой отрисовки.</returns>
+    protected override bool ShouldRender() => _shouldRender;
+}

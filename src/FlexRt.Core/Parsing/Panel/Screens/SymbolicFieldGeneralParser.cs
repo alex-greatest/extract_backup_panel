@@ -2,10 +2,11 @@ using FlexRt.Binary;
 using FlexRt.Model.Panel;
 using FlexRt.Model.Panel.Screens;
 using FlexRt.Parsing.Panel.Screens.Objects;
+using FlexRt.Parsing.Panel.Screens.Objects.Fields;
 
 namespace FlexRt.Parsing.Panel.Screens;
 
-/// <summary>General Symbolic I/O field: режим, тег, число видимых строк и текстовый список из SYMB.</summary>
+/// <summary>Symbolic I/O field: General (режим, тег, число видимых строк, список из SYMB) и Appearance.</summary>
 public static class SymbolicFieldGeneralParser
 {
     /// <summary>Таблица двухпозиционных символических полей.</summary>
@@ -100,7 +101,7 @@ public static class SymbolicFieldGeneralParser
         var kind = b.D4(item.Offset + body + KindOffset);
         if (kind == StateKind && table.Name == StateTable)
         {
-            return ReadState(doc, obj.Element, item, body, NamedElement.TryReferences(b, item) ?? []);
+            return ReadState(doc, table, obj.Element, item, body, NamedElement.TryReferences(b, item) ?? []);
         }
         var output = kind == OutputKind && table.Name == "VIEW_OUT";
         if (!output && (kind != ComboKind || table.Name != "VIEW_COMBOBOX"))
@@ -111,17 +112,26 @@ public static class SymbolicFieldGeneralParser
         var mode = output ? SymbolicFieldMode.Output : ReadComboMode(b, table, item, body);
         var visible = output ? null : (int?)ReadWord(b, table, item, body + ComboEntriesOffset);
         var symbol = ListLink(b, item, body, links, output ? OutputListRole : ComboListRole);
-        var field = new SymbolicFieldGeneral(obj.Element, mode, null, false, null, visible, symbol is not null, null);
+        var appearance = output
+            ? SymbolicFieldAppearanceReader.ReadOutput(doc, table, item, body)
+            : SymbolicFieldAppearanceReader.ReadCombo(doc, table, item, body);
+        var field = new SymbolicFieldGeneral(obj.Element, mode, null, false, null, visible, symbol is not null, null)
+        {
+            Appearance = appearance
+        };
         return symbol is { } link ? ReadSymbol(doc, table, item, field, link) : field;
     }
 
-    /// <summary>Прочитать тег, OnValue и подписи выключенного и включённого состояния.</summary>
+    /// <summary>Прочитать тег, OnValue, оформление и подписи выключенного и включённого состояния.</summary>
     /// <returns>General режима TwoState; повреждённые части пропускаются с предупреждением.</returns>
     private static SymbolicFieldGeneral ReadState(
-        FwxDocument doc, VarReference element, TableItem item, long body, IReadOnlyList<VarReference> links)
+        FwxDocument doc, TocEntry table, VarReference element, TableItem item, long body, IReadOnlyList<VarReference> links)
     {
         var field = ReadTag(doc, links,
-            new SymbolicFieldGeneral(element, SymbolicFieldMode.TwoState, null, false, null, null, false, null));
+            new SymbolicFieldGeneral(element, SymbolicFieldMode.TwoState, null, false, null, null, false, null)
+            {
+                Appearance = SymbolicFieldAppearanceReader.ReadState(doc, table, item, body)
+            });
         var p = item.Offset + body;
         if (body + StateOnValueOffset + 4 <= item.Length)
         {

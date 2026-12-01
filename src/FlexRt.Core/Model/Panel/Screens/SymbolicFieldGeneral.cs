@@ -33,4 +33,7 @@ public sealed record SymbolicFieldGeneral(
 
     /// <summary>Записи списка сопоставлены номерам битов тега.</summary>
     public bool ListUsesBitNumbers { get; init; }
+
+    /// <summary>Оформление поля: рамка, текст, заливка и шрифты по языкам; не прочитано — null.</summary>
+    public SymbolicFieldAppearance? Appearance { get; init; }
 }

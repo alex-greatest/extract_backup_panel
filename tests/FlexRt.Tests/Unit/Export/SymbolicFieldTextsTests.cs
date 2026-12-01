@@ -7,7 +7,7 @@ using Xunit;
 
 namespace FlexRt.Tests.Unit.Export;
 
-/// <summary>Форматирование General символического поля: режим, подписи TwoState и записи списка.</summary>
+/// <summary>Форматирование General, Appearance и образца холста символического поля.</summary>
 public sealed class SymbolicFieldTextsTests
 {
     /// <summary>Код языка English (United States).</summary>
@@ -91,6 +91,66 @@ public sealed class SymbolicFieldTextsTests
     {
         Assert.Equal("Нет в файле", SymbolicFieldTexts.ListNameAbsent);
     }
+
+    /// <summary>Стиль рамки переводит подтверждённые коды 1, 2 и общий пунктир 3; прочие дают «не прочитано».</summary>
+    [Theory]
+    [InlineData(1, "Solid")]
+    [InlineData(2, "Double line")]
+    [InlineData(3, "Dash / Dot / DashDot / DashDotDot")]
+    [InlineData(0, "не прочитано")]
+    [InlineData(null, "не прочитано")]
+    public void EdgeStyle_ReturnsExpectedText(int? code, string expected)
+    {
+        Assert.Equal(expected, SymbolicFieldTexts.EdgeStyle(code));
+    }
+
+    /// <summary>Заливка различает Solid, Transparent и отсутствие прочитанного стиля.</summary>
+    [Fact]
+    public void FillPattern_ReturnsSolidTransparentOrNotRead()
+    {
+        Assert.Equal("не прочитано", SymbolicFieldTexts.FillPattern(null));
+        Assert.Equal("Solid", SymbolicFieldTexts.FillPattern(new ButtonFill(0xffffff, Transparent: false)));
+        Assert.Equal("Transparent", SymbolicFieldTexts.FillPattern(new ButtonFill(0xffffff, Transparent: true)));
+    }
+
+    /// <summary>Образец TwoState берёт Text off на выбранном языке либо пустую строку при непрочитанных подписях.</summary>
+    [Fact]
+    public void Sample_TwoState_ReturnsOffTextOrEmpty()
+    {
+        var strings = Strings((English, 1, "Off"), (Russian, 1, "Выкл"));
+        var read = Field(SymbolicFieldMode.TwoState) with { OffTextIndex = 1, StateTextsRead = true };
+        var unread = Field(SymbolicFieldMode.TwoState) with { OffTextIndex = 1, StateTextsRead = false };
+
+        Assert.Equal("Off", SymbolicFieldTexts.Sample(read, strings, English));
+        Assert.Equal("Выкл", SymbolicFieldTexts.Sample(read, strings, Russian));
+        Assert.Equal("Off", SymbolicFieldTexts.Sample(read, strings, null));
+        Assert.Equal("", SymbolicFieldTexts.Sample(unread, strings, English));
+    }
+
+    /// <summary>Образец списка выбирает диапазон, покрывающий 0, затем запись по умолчанию, затем первую запись.</summary>
+    [Fact]
+    public void Sample_List_PrefersZeroThenDefaultThenFirst()
+    {
+        var strings = Strings((English, 1, "First"), (English, 2, "Zero"), (English, 3, "Default"));
+        var withZero = Field(SymbolicFieldMode.InputOutput, [new SymbolTextEntry(5, 10, 1), new SymbolTextEntry(-2, 2, 2), new SymbolTextEntry(null, null, 3)]);
+        var withDefault = Field(SymbolicFieldMode.Output, [new SymbolTextEntry(5, 10, 1), new SymbolTextEntry(null, null, 3)]);
+        var firstOnly = Field(SymbolicFieldMode.Input, [new SymbolTextEntry(5, 10, 1), new SymbolTextEntry(11, 20, 2)]);
+        var bitNumbers = Field(SymbolicFieldMode.InputOutput, [new SymbolTextEntry(0, null, 1), new SymbolTextEntry(5, null, 2)]) with { ListUsesBitNumbers = true };
+        var bitNumbersDefault = Field(SymbolicFieldMode.InputOutput, [new SymbolTextEntry(0, null, 1), new SymbolTextEntry(null, null, 3)]) with { ListUsesBitNumbers = true };
+
+        Assert.Equal("Zero", SymbolicFieldTexts.Sample(withZero, strings, English));
+        Assert.Equal("Default", SymbolicFieldTexts.Sample(withDefault, strings, English));
+        Assert.Equal("First", SymbolicFieldTexts.Sample(firstOnly, strings, English));
+        Assert.Equal("First", SymbolicFieldTexts.Sample(bitNumbers, strings, English));
+        Assert.Equal("Default", SymbolicFieldTexts.Sample(bitNumbersDefault, strings, English));
+        Assert.Equal("", SymbolicFieldTexts.Sample(Field(SymbolicFieldMode.Output), strings, English));
+        Assert.Equal("", SymbolicFieldTexts.Sample(withZero, Strings(), English));
+    }
+
+    /// <summary>Собрать минимальное <see cref="SymbolicFieldGeneral"/> для проверки форматирования образца.</summary>
+    /// <returns>Модель символического поля.</returns>
+    private static SymbolicFieldGeneral Field(SymbolicFieldMode mode, IReadOnlyList<SymbolTextEntry>? entries = null) =>
+        new(new VarReference(0, 0), mode, null, false, null, null, entries is not null, entries);
 
     /// <summary>Собрать <see cref="LanguageStrings"/> из набора строк без двоичного файла.</summary>
     /// <returns>Индекс строк по языку и номеру.</returns>
