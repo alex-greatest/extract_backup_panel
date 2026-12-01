@@ -114,18 +114,8 @@ public static class ButtonGeneralParser
     {
         var links = NamedElement.TryReferences(doc.Binary, item) ?? [];
         var allowOperatorControl = ScreenObjectSecurityReader.AllowsOperatorControl(doc.Binary.D4(item.Offset + body));
-        var flashing = ScreenObjectFlashingReader.ReadButton(doc, links);
-        long? authorization = null;
-        var authorizationRead = false;
-        try
-        {
-            authorization = ScreenObjectSecurityReader.ReadAuthorization(doc, links);
-            authorizationRead = true;
-        }
-        catch (FwxFormatException error)
-        {
-            doc.Warnings.Add(error.Message);
-        }
+        var flashing = ScreenObjectFlashingReader.ReadViaAdapter(doc, links);
+        var (authorization, authorizationRead) = ScreenObjectSecurityReader.TryReadAuthorization(doc, links);
         return button with
         {
             AllowOperatorControl = allowOperatorControl,

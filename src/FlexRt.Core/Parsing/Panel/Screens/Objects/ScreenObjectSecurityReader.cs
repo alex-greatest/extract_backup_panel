@@ -6,7 +6,7 @@ namespace FlexRt.Parsing.Panel.Screens.Objects;
 /// <summary>Чтение свойств Security у объектов экрана.</summary>
 internal static class ScreenObjectSecurityReader
 {
-    /// <summary>Бит отключения Allow operator control в стиле окна I/O field и кнопки (TP700 Comfort, V21).</summary>
+    /// <summary>Бит отключения Allow operator control в стиле окна I/O field, кнопки и символического поля (TP700 Comfort, V21).</summary>
     private const long DisabledStyle = 0x08000000;
 
     /// <summary>Таблица требуемого права объекта.</summary>
@@ -16,14 +16,33 @@ internal static class ScreenObjectSecurityReader
     /// <returns>Разрешено ли управление оператору.</returns>
     public static bool AllowsOperatorControl(long windowStyle) => (windowStyle & DisabledStyle) == 0;
 
+    /// <summary>Прочитать номер права, сохраняя остальные свойства объекта при повреждении SECURITY_MONITO.</summary>
+    /// <returns>Номер права и признак, что ссылка проверена без ошибки формата.</returns>
+    public static (long? Authorization, bool Read) TryReadAuthorization(FwxDocument doc, IReadOnlyList<VarReference> links)
+    {
+        try
+        {
+            return (ReadAuthorization(doc, links), true);
+        }
+        catch (FwxFormatException error)
+        {
+            doc.Warnings.Add(error.Message);
+            return (null, false);
+        }
+    }
+
     /// <summary>Прочитать номер права с нуля по ссылке объекта на SECURITY_MONITO.</summary>
     /// <returns>Номер права; ссылки нет — null.</returns>
     /// <exception cref="FwxFormatException">Ссылка или элемент права не сходятся.</exception>
     public static long? ReadAuthorization(FwxDocument doc, IReadOnlyList<VarReference> links)
     {
+        if (doc.FindTable(Table) is not { } table)
+        {
+            return null;
+        }
         foreach (var link in links)
         {
-            if (doc.FindTable(link.Table) is not { Name: Table } table)
+            if (link.Table != table.Id)
             {
                 continue;
             }

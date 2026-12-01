@@ -150,7 +150,7 @@ public static class IoFieldParser
         var p = item.Offset;
         var links = NamedElement.TryReferences(b, item) ?? [];
         var tag = IoFieldTagReader.Read(doc, links);
-        var (limits, flashOnLimit) = Limits(doc, links, who);
+        var (limits, flashOnLimit) = FieldLimitsReader.Read(doc, links, who);
         return new IoField(
             o.Element,
             !isIn ? IoFieldMode.Output : b.D2(p + e + InModeOffset) != 0 ? IoFieldMode.InputOutput : IoFieldMode.Input,
@@ -179,48 +179,6 @@ public static class IoFieldParser
         {
             Fonts = fonts
         };
-    }
-
-    /// <summary>
-    /// Цвета Limits и Flash on limit violation: сначала состояние пределов (<see cref="IoFieldLimitFlashReader"/>, цвета
-    /// из SYMB и флажок по биту мигания, включая VARLIST); его нет — цвета из ADAPTVALUECHANG (<see cref="IoFieldLimitReader"/>): есть ссылка на них — флажок снят
-    /// (в том числе если элемент с цветами не сходится: ссылка есть — Range задан), нет — в файле нет. Мигание не
-    /// прочитано (элемент ADAPTDYNATTRIBU или SYMB не сходится, в том числе у анимации Appearance) — предупреждение,
-    /// флажок «не прочитано», цвета — из ADAPTVALUECHANG, если они там есть, иначе «не прочитано». Элемент с цветами не
-    /// сходится — предупреждение с таблицей и смещением, цвета «не прочитано».
-    /// </summary>
-    /// <returns>
-    /// Цвета (нет в файле — <c>null</c>, не прочитаны — оба цвета <c>null</c>) и состояние флажка.
-    /// </returns>
-    private static (LimitColors? Colors, LimitFlashing Flash) Limits(FwxDocument doc, IReadOnlyList<VarReference> links, string who)
-    {
-        // элементы мигания и цветов могут быть общими у нескольких полей — в сообщениях поле
-        var flash = LimitFlashing.NotInFile;
-        try
-        {
-            if (IoFieldLimitFlashReader.Read(doc, links, who) is { } flashing)
-            {
-                return flashing;
-            }
-        }
-        catch (FwxFormatException e)
-        {
-            doc.Warnings.Add($"{e.Message} ({who}: Flash on limit violation не прочитан)");
-            flash = LimitFlashing.Unread;
-        }
-        try
-        {
-            var colors = IoFieldLimitReader.Read(doc, links, who);
-            // у поля с миганием цветов в ADAPTVALUECHANG нет — тогда они «не прочитано», а не «нет Range»
-            return flash == LimitFlashing.Unread
-                ? (colors ?? new LimitColors(null, null), flash)
-                : (colors, colors is null ? LimitFlashing.NotInFile : LimitFlashing.Off);
-        }
-        catch (FwxFormatException e)
-        {
-            doc.Warnings.Add($"{e.Message} ({who}: цвета Limits не прочитаны)");
-            return (new LimitColors(null, null), flash == LimitFlashing.Unread ? flash : LimitFlashing.Off);
-        }
     }
 
     /// <summary>Units: u16 длина в байтах вместе с нулём, u16, текст UTF-16LE.</summary>

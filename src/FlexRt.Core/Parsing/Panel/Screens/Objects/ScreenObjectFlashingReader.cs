@@ -6,21 +6,16 @@ namespace FlexRt.Parsing.Panel.Screens.Objects;
 /// <summary>
 /// Flashing: ссылка на TIMER со словом <see cref="FlashingWord"/>. Для I/O field сверено с TIA на шаге
 /// <c>data/real/steps-iofield/50_flashing.fwc</c> (Input/output, Project1, V21) и на Output
-/// <c>data/real/iofield-rendering-flashing-20261116/ui/05_output_standard.fwc</c> (TP700 Comfort, TIA V21 Update 1).
+/// <c>data/real/iofield-rendering-flashing-20261116/ui/05_output_standard.fwc</c> (TP700 Comfort, TIA V21 Update 1);
+/// для кнопок и символических полей — через <see cref="AdapterTable"/>.
 /// </summary>
 internal static class ScreenObjectFlashingReader
 {
-    /// <summary>Промежуточная таблица мигания кнопок (TP700 Comfort, V21).</summary>
-    private const string ButtonAdapterTable = "ADAPTCYCLICCHAN";
+    /// <summary>Промежуточная таблица мигания кнопок и символических полей (TP700 Comfort, V21).</summary>
+    private const string AdapterTable = "ADAPTCYCLICCHAN";
 
     /// <summary>Таблица таймеров.</summary>
     private const string Table = "TIMER";
-
-    /// <summary>Размер ссылки: u16 Id таблицы, u16 номер элемента и два слова.</summary>
-    private const int ReferenceSize = 8;
-
-    /// <summary>Смещение второго слова в ссылке.</summary>
-    private const int WordOffset = 6;
 
     /// <summary>
     /// Второе слово ссылки на TIMER при Flashing Standard (шаг 50). Другое значение — не мигание: у служебных объектов
@@ -28,7 +23,7 @@ internal static class ScreenObjectFlashingReader
     /// </summary>
     private const int FlashingWord = 105;
 
-    /// <summary>Найти ссылку мигания на TIMER в заголовке поля или адаптера кнопки.</summary>
+    /// <summary>Найти ссылку мигания на TIMER в заголовке I/O field или адаптера ADAPTCYCLICCHAN.</summary>
     /// <param name="doc">Документ панели.</param>
     /// <param name="item">Элемент со ссылками.</param>
     /// <param name="body">Смещение конца ссылок от начала элемента.</param>
@@ -40,23 +35,27 @@ internal static class ScreenObjectFlashingReader
         {
             return false;
         }
-        var first = item.Offset + body - links.Count * ReferenceSize;
         return Enumerable.Range(0, links.Count)
-            .Any(i => links[i].Table == timer.Id && doc.Binary.D2(first + i * ReferenceSize + WordOffset) == FlashingWord);
+            .Any(i => links[i].Table == timer.Id
+                && ReferenceHeader.ReadSecondWord(doc.Binary, item.Offset + body, links.Count - i) == FlashingWord);
     }
 
-    /// <summary>Найти Standard по адаптеру. Ошибка адаптера не скрывает остальные свойства кнопки.</summary>
+    /// <summary>Найти Standard по адаптеру ADAPTCYCLICCHAN. Ошибка адаптера не скрывает остальные свойства объекта.</summary>
     /// <returns>Standard, Disabled или null, если ссылка адаптера повреждена.</returns>
-    public static bool? ReadButton(FwxDocument doc, IReadOnlyList<VarReference> links)
+    public static bool? ReadViaAdapter(FwxDocument doc, IReadOnlyList<VarReference> links)
     {
-        if (doc.FindTable(ButtonAdapterTable) is not { } adapters)
+        if (doc.FindTable(AdapterTable) is not { } adapters)
         {
             return false;
         }
         try
         {
-            foreach (var link in links.Where(link => link.Table == adapters.Id))
+            foreach (var link in links)
             {
+                if (link.Table != adapters.Id)
+                {
+                    continue;
+                }
                 var item = ElementLink.Item(doc, adapters, link.Index);
                 var (end, references) = ReferenceHeader.Read(doc.Binary, item, adapters.Name);
                 if (HasStandardTimer(doc, item, end, references))

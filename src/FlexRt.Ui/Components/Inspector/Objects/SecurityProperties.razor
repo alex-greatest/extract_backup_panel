@@ -1,18 +1,29 @@
 <PropertyGroup Title="Runtime security" Class="wide">
-    <ObjectRow Name="Authorization" Value="@Authorization" />
+    <ObjectRow Name="Authorization" Value="@AuthorizationText()" />
 </PropertyGroup>
 <PropertyGroup Title="Operator control" Class="wide operator-control">
     <ObjectRow Name="Allow operator control" Value="@OperatorControlText()" Checked="AllowOperatorControl" />
 </PropertyGroup>
 
 @code {
-    /// <summary>Название права доступа или пояснение, если значение не прочитано.</summary>
+    /// <summary>Обозначение непрочитанного свойства безопасности.</summary>
+    private const string NotRead = "Не прочитано";
+
+    /// <summary>Номер права доступа с нуля; ссылки на право нет — null.</summary>
     [Parameter]
-    public string Authorization { get; set; } = "";
+    public long? Authorization { get; set; }
+
+    /// <summary>Ссылка на право проверена без ошибки формата.</summary>
+    [Parameter]
+    public bool AuthorizationRead { get; set; } = true;
 
     /// <summary>Разрешено ли управление оператору; неизвестно — null.</summary>
     [Parameter]
     public bool? AllowOperatorControl { get; set; }
+
+    /// <summary>Название права доступа или пояснение, если значение не прочитано.</summary>
+    /// <returns>Имя права, пустая строка или «Не прочитано».</returns>
+    private string AuthorizationText() => AuthorizationRead ? IoFieldTexts.Authorization(Authorization) : NotRead;
 
     /// <summary>Текст разрешения управления оператору.</summary>
     /// <returns>Yes, No или пояснение об отсутствии значения.</returns>
@@ -20,6 +31,6 @@
     {
         true => "Yes",
         false => "No",
-        null => "Не прочитано"
+        null => NotRead
     };
 }

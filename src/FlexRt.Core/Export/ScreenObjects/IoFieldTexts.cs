@@ -46,13 +46,6 @@ public static class IoFieldTexts
     /// <summary>Flash on limit violation без Range у тега: TIA флажок в файл не пишет (шаги 73–76).</summary>
     private const string FlashOnLimitAbsent = "Нет в файле: у тега не задан Range";
 
-    /// <summary>
-    /// Раздел Styles/Designs: стиль и Use design color schema панель не хранит — TIA подставляет цвета и шрифт стиля в
-    /// записи оформления (шаги <c>data/real/steps-iofield/</c> 70b–72; решение пользователя 2026-11-11).
-    /// </summary>
-    public const string StylesAbsent =
-        "Панель не хранит стиль и Use design color schema: TIA подставляет цвета и шрифт стиля в Appearance и Text format";
-
     /// <summary>Код формата String (<see cref="IoField.DisplayFormat"/>).</summary>
     private const int StringFormat = 0;
 

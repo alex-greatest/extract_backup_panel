@@ -1,0 +1,19 @@
+@using FlexRt.Model.Panel.Screens
+
+@if (Limits is null)
+{
+    <div class="muted">@IoFieldTexts.LimitsAbsent</div>
+}
+else
+{
+    <PropertyGroup Title="Colors" Class="wide">
+        <ObjectRow Name="High limit violated" Value="@IoFieldTexts.LimitColor(Limits.AboveUpperRgb)" Control="ObjectRowControl.Combo" />
+        <ObjectRow Name="Low limit violated" Value="@IoFieldTexts.LimitColor(Limits.BelowLowerRgb)" Control="ObjectRowControl.Combo" />
+    </PropertyGroup>
+}
+
+@code {
+    /// <summary>Цвета Limits поля; если в файле их нет — null.</summary>
+    [Parameter]
+    public LimitColors? Limits { get; set; }
+}

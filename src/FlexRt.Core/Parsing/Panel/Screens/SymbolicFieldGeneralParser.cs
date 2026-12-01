@@ -6,11 +6,14 @@ using FlexRt.Parsing.Panel.Screens.Objects.Fields;
 
 namespace FlexRt.Parsing.Panel.Screens;
 
-/// <summary>Symbolic I/O field: General (режим, тег, число видимых строк, список из SYMB) и Appearance.</summary>
+/// <summary>Symbolic I/O field: General (режим, тег, число видимых строк, список из SYMB), Appearance, Flashing, Limits и Security.</summary>
 public static class SymbolicFieldGeneralParser
 {
-    /// <summary>Таблица двухпозиционных символических полей.</summary>
-    private const string StateTable = "VIEW_STATEBUTTO";
+    /// <summary>Таблица выпадающих символических полей (Input и Input/output).</summary>
+    private const string ComboTable = "VIEW_COMBOBOX";
+
+    /// <summary>Таблица символических полей Output.</summary>
+    private const string OutputTable = "VIEW_OUT";
 
     /// <summary>u32 вид объекта от конца ссылок.</summary>
     private const int KindOffset = 0x10;
@@ -30,30 +33,6 @@ public static class SymbolicFieldGeneralParser
     /// <summary>u16 Visible entries у VIEW_COMBOBOX (шаги 03 и 04).</summary>
     private const int ComboEntriesOffset = 0x1c;
 
-    /// <summary>u32 OnValue у TwoState (шаг 15).</summary>
-    private const int StateOnValueOffset = 0x20;
-
-    /// <summary>u32 длина блока оформления от начала блока.</summary>
-    private const int StyleSizeOffset = 0x14;
-
-    /// <summary>Начало блока оформления.</summary>
-    private const int StyleOffset = 0x18;
-
-    /// <summary>Метка после блока оформления TwoState; за ней ссылка FONT и подписи.</summary>
-    private const long StateStyleMark = 0x1ffffe00;
-
-    /// <summary>От метки после оформления до дескрипторов Text off и Text on и их индексов.</summary>
-    private const int StateTextOffset = 0x08;
-
-    /// <summary>Длина блока дескрипторов и индексов Text off и Text on (четыре u32).</summary>
-    private const int StateTextBlockSize = 0x10;
-
-    /// <summary>Дескриптор Text off в TwoState.</summary>
-    private const long StateOffText = 4;
-
-    /// <summary>Дескриптор Text on в TwoState.</summary>
-    private const long StateOnText = 0x80000003;
-
     /// <summary>Длина ссылки в заголовке именованного элемента.</summary>
     private const int LinkSize = 8;
 
@@ -69,7 +48,7 @@ public static class SymbolicFieldGeneralParser
     /// <summary>Прочитать подтверждённые виды символических полей, один раз на элемент.</summary>
     public static void Parse(FwxDocument doc)
     {
-        foreach (var obj in doc.ScreenObjects.Where(o => o.Table is "VIEW_COMBOBOX" or "VIEW_OUT" or StateTable)
+        foreach (var obj in doc.ScreenObjects.Where(o => o.Table is ComboTable or OutputTable or SymbolicFieldStateReader.Table)
                      .DistinctBy(o => o.Element))
         {
             try
@@ -86,7 +65,7 @@ public static class SymbolicFieldGeneralParser
         }
     }
 
-    /// <summary>Разобрать General по таблице и коду вида.</summary>
+    /// <summary>Разобрать свойства символического поля по таблице и коду вида.</summary>
     /// <returns>Свойства или null для объекта другого вида.</returns>
     /// <exception cref="FwxFormatException">Запись объекта повреждена.</exception>
     private static SymbolicFieldGeneral? ReadRecord(FwxDocument doc, ScreenObject obj)
@@ -99,16 +78,21 @@ public static class SymbolicFieldGeneralParser
             return null;
         }
         var kind = b.D4(item.Offset + body + KindOffset);
-        if (kind == StateKind && table.Name == StateTable)
-        {
-            return ReadState(doc, table, obj.Element, item, body, NamedElement.TryReferences(b, item) ?? []);
-        }
-        var output = kind == OutputKind && table.Name == "VIEW_OUT";
-        if (!output && (kind != ComboKind || table.Name != "VIEW_COMBOBOX"))
+        var state = kind == StateKind && table.Name == SymbolicFieldStateReader.Table;
+        var output = kind == OutputKind && table.Name == OutputTable;
+        if (!state && !output && (kind != ComboKind || table.Name != ComboTable))
         {
             return null;
         }
         var links = NamedElement.TryReferences(b, item) ?? [];
+        var who = $"запись {item.Index + 1}: объект {obj.Name}";
+        if (state)
+        {
+            var baseState = ReadTag(doc, links,
+                new SymbolicFieldGeneral(obj.Element, SymbolicFieldMode.TwoState, null, false, null, null, false, null));
+            return ReadOperatorProperties(doc, item, body, links, who,
+                SymbolicFieldStateReader.Read(doc, table, item, body, baseState));
+        }
         var mode = output ? SymbolicFieldMode.Output : ReadComboMode(b, table, item, body);
         var visible = output ? null : (int?)ReadWord(b, table, item, body + ComboEntriesOffset);
         var symbol = ListLink(b, item, body, links, output ? OutputListRole : ComboListRole);
@@ -119,72 +103,26 @@ public static class SymbolicFieldGeneralParser
         {
             Appearance = appearance
         };
-        return symbol is { } link ? ReadSymbol(doc, table, item, field, link) : field;
+        var populated = symbol is { } link ? ReadSymbol(doc, table, item, field, link) : field;
+        return ReadOperatorProperties(doc, item, body, links, who, populated);
     }
 
-    /// <summary>Прочитать тег, OnValue, оформление и подписи выключенного и включённого состояния.</summary>
-    /// <returns>General режима TwoState; повреждённые части пропускаются с предупреждением.</returns>
-    private static SymbolicFieldGeneral ReadState(
-        FwxDocument doc, TocEntry table, VarReference element, TableItem item, long body, IReadOnlyList<VarReference> links)
+    /// <summary>Прочитать Flashing, Limits и Security из заголовка и ссылок символического поля.</summary>
+    /// <returns>Поле со считанными свойствами мигания, пределов и безопасности.</returns>
+    private static SymbolicFieldGeneral ReadOperatorProperties(
+        FwxDocument doc, TableItem item, long body, IReadOnlyList<VarReference> links, string who, SymbolicFieldGeneral field)
     {
-        var field = ReadTag(doc, links,
-            new SymbolicFieldGeneral(element, SymbolicFieldMode.TwoState, null, false, null, null, false, null)
-            {
-                Appearance = SymbolicFieldAppearanceReader.ReadState(doc, table, item, body)
-            });
-        var p = item.Offset + body;
-        if (body + StateOnValueOffset + 4 <= item.Length)
+        var (authorization, authorizationRead) = ScreenObjectSecurityReader.TryReadAuthorization(doc, links);
+        var (limits, flashOnLimit) = FieldLimitsReader.Read(doc, links, who, includePropertyAdapter: true);
+        return field with
         {
-            return ReadStateTexts(doc, item, body, field with { OnValue = doc.Binary.D4(p + StateOnValueOffset) });
-        }
-        doc.Warnings.Add(new FwxFormatException(StateTable, p + StateOnValueOffset,
-            "On value выходит за границы записи символического поля").Message);
-        return field;
-    }
-
-    /// <summary>Прочитать подписи выключенного и включённого состояния TwoState после блока оформления.</summary>
-    /// <returns>General с подписями или прежними полями при их отсутствии или ошибке.</returns>
-    private static SymbolicFieldGeneral ReadStateTexts(FwxDocument doc, TableItem item, long body, SymbolicFieldGeneral field)
-    {
-        var b = doc.Binary;
-        var p = item.Offset + body;
-        var styleEnd = body + StyleOffset + b.D4(p + StyleSizeOffset);
-        if (styleEnd > item.Length)
-        {
-            doc.Warnings.Add(new FwxFormatException(StateTable, p + StyleSizeOffset,
-                "блок оформления выходит за границы записи символического поля").Message);
-            return field;
-        }
-        var mark = (styleEnd + 3) / 4 * 4;
-        if (mark + 4 > item.Length || b.D4(item.Offset + mark) != StateStyleMark)
-        {
-            return field;
-        }
-        var text = item.Offset + mark + StateTextOffset;
-        if (mark + StateTextOffset + StateTextBlockSize > item.Length)
-        {
-            doc.Warnings.Add(new FwxFormatException(StateTable, item.Offset + mark,
-                "подписи состояний выходят за границы записи символического поля").Message);
-            return field;
-        }
-        if (b.D4(text) != StateOffText || b.D4(text + 0x08) != StateOnText)
-        {
-            return field;
-        }
-        try
-        {
-            return field with
-            {
-                OffTextIndex = SymbolTextReader.ReadIndex(doc, text + 0x04, StateTable),
-                OnTextIndex = SymbolTextReader.ReadIndex(doc, text + 0x0c, StateTable),
-                StateTextsRead = true
-            };
-        }
-        catch (FwxFormatException error)
-        {
-            doc.Warnings.Add(error.Message);
-            return field;
-        }
+            AllowOperatorControl = ScreenObjectSecurityReader.AllowsOperatorControl(doc.Binary.D4(item.Offset + body)),
+            Authorization = authorization,
+            AuthorizationRead = authorizationRead,
+            Flashing = ScreenObjectFlashingReader.ReadViaAdapter(doc, links),
+            Limits = limits,
+            FlashOnLimit = flashOnLimit
+        };
     }
 
     /// <summary>Режим объекта VIEW_COMBOBOX.</summary>

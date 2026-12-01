@@ -3,8 +3,8 @@ using FlexRt.Model.Panel;
 namespace FlexRt.Export.ScreenObjects;
 
 /// <summary>
-/// Подсказки I/O field и VIEW_BUTTONS на языках панели: пары INFO_HANDLER с элементом объекта.
-/// Сверено на шагах 53 для I/O field и 12 для кнопки шаблона (Project1, V21).
+/// Подсказки I/O field, Symbolic I/O field и VIEW_BUTTONS на языках панели: пары INFO_HANDLER с элементом объекта.
+/// Сверено на шагах 53 для I/O field, 12 для кнопки шаблона и шагах Symbolic I/O field (Project1, V21).
 /// </summary>
 public sealed class ScreenObjectTooltips
 {
@@ -18,6 +18,7 @@ public sealed class ScreenObjectTooltips
     public ScreenObjectTooltips(FwxDocument doc)
     {
         var owners = doc.IoFields.Select(f => f.Element)
+            .Concat(doc.SymbolicFields.Select(f => f.Element))
             .Concat(doc.ScreenObjects.Where(o => o.Table == "VIEW_BUTTONS").Select(o => o.Element))
             .ToHashSet();
         _textIndexes = doc.InfoTexts

@@ -61,21 +61,13 @@
                     <ObjectRow Name="Hidden input" Value="@(f.HiddenInput ? "Yes" : "No")" Checked="f.HiddenInput" />
                 </PropertyGroup>
                 break;
-            case Limits when Field is { Limits: null }:
-                <div class="muted">@IoFieldTexts.LimitsAbsent</div>
+            case Limits when Field is not null || SymbolicField is not null:
+                <LimitProperties Limits="Field?.Limits ?? SymbolicField?.Limits" />
                 break;
-            case Limits when Field is { Limits: { } l }:
-                <PropertyGroup Title="Colors" Class="wide">
-                    <ObjectRow Name="High limit violated" Value="@IoFieldTexts.LimitColor(l.AboveUpperRgb)" Control="ObjectRowControl.Combo" />
-                    <ObjectRow Name="Low limit violated" Value="@IoFieldTexts.LimitColor(l.BelowLowerRgb)" Control="ObjectRowControl.Combo" />
-                </PropertyGroup>
-                break;
-            case Security when Field is { } f:
-                <SecurityProperties Authorization="@IoFieldTexts.Authorization(f.Authorization)" AllowOperatorControl="f.AllowOperatorControl" />
-                break;
-            case Security when IsButton:
-                <SecurityProperties Authorization="@(Button is { AuthorizationRead: true } securedButton ? IoFieldTexts.Authorization(securedButton.Authorization) : "Не прочитано")"
-                                    AllowOperatorControl="Button?.AllowOperatorControl" />
+            case Security when Field is not null || SymbolicField is not null || IsButton:
+                <SecurityProperties Authorization="Field?.Authorization ?? SymbolicField?.Authorization ?? Button?.Authorization"
+                                    AuthorizationRead="@(Field is not null || (SymbolicField?.AuthorizationRead ?? Button?.AuthorizationRead ?? false))"
+                                    AllowOperatorControl="Field?.AllowOperatorControl ?? SymbolicField?.AllowOperatorControl ?? Button?.AllowOperatorControl" />
                 break;
             case Layout when Field is { } f:
                 <div class="object-blocks">
@@ -96,28 +88,19 @@
             case Layout:
                 <PositionAndSizeProperties Bounds="Object.Bounds" Class="wide" />
                 break;
-            case Flashing when Field is { } f:
-                var flashOnLimit = IoFieldTexts.FlashOnLimitChecked(f.FlashOnLimit);
-                <FlashingProperties Standard="f.Flashing" TypeDisabled="@(flashOnLimit == true)">
-                    <ObjectRow Name="Flash on limit violation" Value="@IoFieldTexts.FlashOnLimit(f.FlashOnLimit)"
-                               Checked="flashOnLimit" />
-                </FlashingProperties>
+            case Flashing when Field is not null || SymbolicField is not null || IsButton:
+                <FlashingProperties Standard="Field?.Flashing ?? SymbolicField?.Flashing ?? Button?.Flashing"
+                                    FlashOnLimit="Field?.FlashOnLimit ?? SymbolicField?.FlashOnLimit" />
                 break;
-            case Flashing when IsButton:
-                <FlashingProperties Standard="Button?.Flashing" />
-                break;
-            case StylesDesigns when Field is not null:
-                <div class="muted">@IoFieldTexts.StylesAbsent</div>
-                break;
-            case StylesDesigns when IsButton:
-                <ButtonStylesProperties />
+            case StylesDesigns when Field is not null || SymbolicField is not null || IsButton:
+                <StylesDesignsProperties />
                 break;
             case Miscellaneous when Field is { } f:
                 <MiscellaneousProperties ObjectName="@Object.Name" Tooltip="@Tooltip">
                     <ObjectRow Name="Tab order" Value="@((ReportCell?)f.TabOrder ?? NotInFile)" />
                 </MiscellaneousProperties>
                 break;
-            case Miscellaneous when IsButton:
+            case Miscellaneous when IsButton || SymbolicField is not null:
                 <MiscellaneousProperties ObjectName="@Object.Name" Tooltip="@Tooltip">
                     <ObjectRow Name="Layer" Value="@NotInFile" Disabled="true" />
                 </MiscellaneousProperties>
@@ -194,7 +177,8 @@
     private static readonly string[] ObjectSections = [General, Layout];
 
     /// <summary>Разобранные разделы символического поля в порядке свойств TIA.</summary>
-    private static readonly string[] SymbolicSections = [General, Appearance, Layout, TextFormat];
+    private static readonly string[] SymbolicSections =
+        [General, Appearance, Layout, TextFormat, Flashing, Limits, StylesDesigns, Miscellaneous, Security];
 
     /// <summary>Разделы кнопки в порядке свойств TIA.</summary>
     private static readonly string[] ButtonSections =

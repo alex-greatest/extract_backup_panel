@@ -1,6 +1,14 @@
+@using FlexRt.Model.Panel.Screens
+
+@{
+    var flashOnLimit = FlashOnLimit is { } limit ? IoFieldTexts.FlashOnLimitChecked(limit) : null;
+}
 <PropertyGroup Title="Settings" Class="wide">
-    <ObjectRow Name="Type" Value="@FlashingText()" Control="ObjectRowControl.Combo" Disabled="TypeDisabled" />
-    @ChildContent
+    <ObjectRow Name="Type" Value="@FlashingText()" Control="ObjectRowControl.Combo" Disabled="@(flashOnLimit == true)" />
+    @if (FlashOnLimit is { } value)
+    {
+        <ObjectRow Name="Flash on limit violation" Value="@IoFieldTexts.FlashOnLimit(value)" Checked="flashOnLimit" />
+    }
 </PropertyGroup>
 
 @code {
@@ -8,13 +16,9 @@
     [Parameter]
     public bool? Standard { get; set; }
 
-    /// <summary>Недоступна ли строка Type при мигании по пределам.</summary>
+    /// <summary>Состояние Flash on limit violation; у объектов без пределов — null.</summary>
     [Parameter]
-    public bool TypeDisabled { get; set; }
-
-    /// <summary>Дополнительные строки настроек мигания.</summary>
-    [Parameter]
-    public RenderFragment? ChildContent { get; set; }
+    public LimitFlashing? FlashOnLimit { get; set; }
 
     /// <summary>Название режима мигания.</summary>
     /// <returns>Standard, Disabled или пояснение об отсутствии значения.</returns>

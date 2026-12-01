@@ -57,6 +57,12 @@ public static class StepCopies
     /// </summary>
     public const string SymbolicTextFormat = "data/real/steps-symbolic-text-format/results";
 
+    /// <summary>
+    /// Flashing, Limits, Styles/Designs, Miscellaneous и Security символического поля Project1 (TIA V21, TP700 Comfort):
+    /// 30 шаговых компиляций для InOutput, Input, Output и TwoState.
+    /// </summary>
+    public const string SymbolicProperties = "data/real/steps-symbolic-props/results";
+
     /// <summary>Папка шаговых копий; её нет — провал теста с сообщением, что копии вне git.</summary>
     /// <param name="folder">Папка копий относительно корня репозитория.</param>
     /// <returns>Абсолютный путь к папке.</returns>

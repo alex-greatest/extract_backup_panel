@@ -1,6 +1,6 @@
 namespace FlexRt.Model.Panel.Screens;
 
-/// <summary>Свойства General символического поля.</summary>
+/// <summary>Свойства General, Appearance, Flashing, Limits и Security символического поля.</summary>
 /// <param name="Element">Ссылка на элемент объекта.</param>
 /// <param name="Mode">Режим, если распознан.</param>
 /// <param name="Tag">Имя тега поля.</param>
@@ -36,4 +36,22 @@ public sealed record SymbolicFieldGeneral(
 
     /// <summary>Оформление поля: рамка, текст, заливка и шрифты по языкам; не прочитано — null.</summary>
     public SymbolicFieldAppearance? Appearance { get; init; }
+
+    /// <summary>Разрешено ли управление оператору; неизвестно — null.</summary>
+    public bool? AllowOperatorControl { get; init; }
+
+    /// <summary>Номер права Authorization; ссылки на право нет — null.</summary>
+    public long? Authorization { get; init; }
+
+    /// <summary>Ссылки на Authorization проверены, в том числе когда ссылки на право нет.</summary>
+    public bool AuthorizationRead { get; init; }
+
+    /// <summary>Flashing Standard; не прочитано — null.</summary>
+    public bool? Flashing { get; init; }
+
+    /// <summary>Цвета Limits (из ADAPTVALUECHANG / ADAPTPROPERTY или SYMB при мигании по пределам); в файле нет — null.</summary>
+    public LimitColors? Limits { get; init; }
+
+    /// <summary>Flash on limit violation (Flashing); без Range у тега в файле нет.</summary>
+    public LimitFlashing FlashOnLimit { get; init; } = LimitFlashing.NotInFile;
 }

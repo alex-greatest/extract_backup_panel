@@ -9,14 +9,14 @@ namespace FlexRt.Tests.Integration;
 
 /// <summary>
 /// Общие загрузки образца A603A0097 и шаговых компиляций шаблона <c>Template_Symbolic I/O field_1</c>
-/// для интеграционных тестов оформления и Text format символического поля.
+/// для интеграционных тестов оформления, Text format и свойств символического поля.
 /// </summary>
 internal static class SymbolicFieldSteps
 {
     /// <summary>Образец A603A0097 с тремя языками Runtime и тремя подтверждёнными режимами символических полей.</summary>
     public const string A603Sample = "samples/a603/pdata.fwc";
 
-    /// <summary>Имя объекта шаблона в шаговых компиляциях Appearance и Text format.</summary>
+    /// <summary>Имя объекта шаблона в шаговых компиляциях символического поля.</summary>
     private const string StepObjectName = "Template_Symbolic I/O field_1";
 
     /// <summary>Однократно прочитанный неизменяемый документ образца A603A0097 для всех тестов.</summary>
@@ -62,11 +62,12 @@ internal static class SymbolicFieldSteps
             .ToDictionary(item => item.Name.LocalName, item => item.Value);
 
     /// <summary>
-    /// Прочитать оформление шагового объекта <see cref="StepObjectName"/> из <paramref name="fwcPath"/> для режима
-    /// <paramref name="mode"/> и убедиться в отсутствии предупреждений.
+    /// Прочитать шаговый объект <see cref="StepObjectName"/> из <paramref name="fwcPath"/> для режима
+    /// <paramref name="mode"/> (включая предупреждения при разборе, если <paramref name="allowWarnings"/> истинно).
     /// </summary>
-    /// <returns>Прочитанное оформление объекта шаблона.</returns>
-    public static SymbolicFieldAppearance ReadTemplateAppearance(string fwcPath, string mode)
+    /// <returns>Документ и прочитанное символическое поле объекта шаблона.</returns>
+    public static (FwxDocument Doc, SymbolicFieldGeneral Field) ReadTemplateField(
+        string fwcPath, string mode, bool allowWarnings = false)
     {
         var tableName = mode switch
         {
@@ -80,10 +81,23 @@ internal static class SymbolicFieldSteps
         doc.SymbolicFields.Clear();
         SymbolicFieldGeneralParser.Parse(doc);
 
-        Assert.Empty(doc.Warnings);
-        var appearance = doc.SymbolicFields.Single(field => field.Element == element).Appearance;
-        Assert.NotNull(appearance);
-        return appearance;
+        if (!allowWarnings)
+        {
+            Assert.Empty(doc.Warnings);
+        }
+        return (doc, doc.SymbolicFields.Single(field => field.Element == element));
+    }
+
+    /// <summary>
+    /// Прочитать оформление шагового объекта <see cref="StepObjectName"/> из <paramref name="fwcPath"/> для режима
+    /// <paramref name="mode"/> и убедиться в отсутствии предупреждений.
+    /// </summary>
+    /// <returns>Прочитанное оформление объекта шаблона.</returns>
+    public static SymbolicFieldAppearance ReadTemplateAppearance(string fwcPath, string mode)
+    {
+        var (_, field) = ReadTemplateField(fwcPath, mode);
+        Assert.NotNull(field.Appearance);
+        return field.Appearance;
     }
 
     /// <summary>Найти именованный элемент в таблице FWC по точному имени (включая элементы шаблона вне SCREEN).</summary>
