@@ -92,7 +92,7 @@
         _lastStrings = Strings;
         _lastLanguage = Language;
         _text = SymbolicFieldTexts.Sample(Field, Strings, Language);
-        _font = Field.Appearance is { } appearance ? SymbolicFieldCss.Font(appearance, Language) : null;
+        _font = SymbolicFieldCss.Font(Field.Appearance, Language);
         _glyphs = _font is null || _text.Length == 0 ? null : ScreenTextGlyphs.Measure(_text, _font);
         _textWidth = _glyphs?.Sum(glyph => glyph.Width);
         _shouldRender = true;

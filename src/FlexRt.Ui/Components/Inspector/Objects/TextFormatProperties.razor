@@ -1,0 +1,45 @@
+@using FlexRt.Model.Panel.Screens
+
+<div class="object-stack">
+    <PropertyGroup Title="@FormatTitle" Class="wide">
+        <ObjectRow Name="Font" Value="@IoFieldTexts.Font(Font)" Control="FontControl" />
+        <ObjectRow Name="Orientation" Value="@IoFieldTexts.Orientation(Text?.Orientation)"
+                   Control="OrientationControl" Disabled="OrientationDisabled" />
+    </PropertyGroup>
+    <PropertyGroup Title="Alignment" Class="wide">
+        <ObjectRow Name="Horizontal" Value="@IoFieldTexts.Horizontal(Text?.HorizontalAlignment, CenterLabel)"
+                   Control="ObjectRowControl.Combo" />
+        <ObjectRow Name="Vertical" Value="@IoFieldTexts.Vertical(Text?.VerticalAlignment)"
+                   Control="ObjectRowControl.Combo" />
+    </PropertyGroup>
+</div>
+
+@code {
+    /// <summary>Шрифт выбранного языка Runtime; не прочитан — null.</summary>
+    [Parameter]
+    public PanelFont? Font { get; set; }
+
+    /// <summary>Стиль текста PS_Text (ориентация и выравнивание); не прочитан — null.</summary>
+    [Parameter]
+    public FlexRt.Model.Panel.Screens.TextStyle? Text { get; set; }
+
+    /// <summary>Заголовок группы шрифта и ориентации.</summary>
+    [Parameter]
+    public string FormatTitle { get; set; } = "Format";
+
+    /// <summary>Вид элемента управления строки Font.</summary>
+    [Parameter]
+    public ObjectRowControl FontControl { get; set; } = ObjectRowControl.Dialog;
+
+    /// <summary>Вид элемента управления строки Orientation.</summary>
+    [Parameter]
+    public ObjectRowControl OrientationControl { get; set; } = ObjectRowControl.Combo;
+
+    /// <summary>Недоступна ли строка Orientation в TIA для данного режима объекта.</summary>
+    [Parameter]
+    public bool OrientationDisabled { get; set; }
+
+    /// <summary>Подпись горизонтального центрирования в TIA (Center или Centered).</summary>
+    [Parameter]
+    public string CenterLabel { get; set; } = "Center";
+}

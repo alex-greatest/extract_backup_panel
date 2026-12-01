@@ -189,23 +189,25 @@ public static class IoFieldTexts
     };
 
     /// <summary>Выравнивание по горизонтали, как Text format → Alignment в TIA.</summary>
-    /// <returns><c>Left</c>, <c>Center</c>, <c>Right</c>; код не известен — <c>? (код N)</c>.</returns>
-    public static string Horizontal(int code) => code switch
+    /// <returns><c>Left</c>, <paramref name="center"/>, <c>Right</c>; <c>null</c> — «не прочитано»; код не известен — <c>? (код N)</c>.</returns>
+    public static string Horizontal(int? code, string center = "Center") => code switch
     {
         AlignStart => "Right",
-        AlignCenter => "Center",
+        AlignCenter => center,
         AlignEnd => "Left",
-        _ => Unknown(code)
+        null => NotRead,
+        _ => Unknown(code.Value)
     };
 
     /// <summary>Выравнивание по вертикали, как Text format → Alignment в TIA.</summary>
-    /// <returns><c>Top</c>, <c>Middle</c>, <c>Bottom</c>; код не известен — <c>? (код N)</c>.</returns>
-    public static string Vertical(int code) => code switch
+    /// <returns><c>Top</c>, <c>Middle</c>, <c>Bottom</c>; <c>null</c> — «не прочитано»; код не известен — <c>? (код N)</c>.</returns>
+    public static string Vertical(int? code) => code switch
     {
         AlignStart => "Top",
         AlignCenter => "Middle",
         AlignEnd => "Bottom",
-        _ => Unknown(code)
+        null => NotRead,
+        _ => Unknown(code.Value)
     };
 
     /// <summary>Ориентация из PS_Text: варианты нативного редактора TP700 V21; неизвестный угол остаётся числом.</summary>
@@ -220,9 +222,13 @@ public static class IoFieldTexts
     };
 
     /// <summary>Шрифт, как Text format → Font в TIA: <c>Tahoma, 16px, style=Bold</c>.</summary>
-    /// <returns>Имя, размер и начертание.</returns>
-    public static string Font(PanelFont font)
+    /// <returns>Имя, размер и начертание; <c>null</c> — «не прочитано».</returns>
+    public static string Font(PanelFont? font)
     {
+        if (font is null)
+        {
+            return NotRead;
+        }
         var styles = new List<string>();
         if (font.Bold)
         {

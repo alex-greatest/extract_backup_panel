@@ -15,9 +15,9 @@ public static class SymbolicFieldCss
     private const string DefaultArrowColor = "#31344a";
 
     /// <summary>Выбрать шрифт на текущем языке Runtime либо первую доступную запись FONT.</summary>
-    /// <returns>Шрифт поля; записей FONT нет — null.</returns>
-    public static PanelFont? Font(SymbolicFieldAppearance appearance, int? language) =>
-        appearance.Fonts is [var first, ..]
+    /// <returns>Шрифт поля; оформление не прочитано или записей FONT нет — null.</returns>
+    public static PanelFont? Font(SymbolicFieldAppearance? appearance, int? language) =>
+        appearance?.Fonts is [var first, ..]
             ? appearance.Fonts.FirstOrDefault(font => font.Language == language)?.Font ?? first.Font
             : null;
 

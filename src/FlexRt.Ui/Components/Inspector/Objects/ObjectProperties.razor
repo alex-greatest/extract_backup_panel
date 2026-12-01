@@ -123,19 +123,18 @@
                 </MiscellaneousProperties>
                 break;
             case TextFormat when Button is { } button:
-                <ButtonTextFormatProperties Button="button" Language="Language" />
+                <TextFormatProperties Font="ButtonFonts.Of(button, Language)" Text="button.Appearance?.Normal.Text"
+                                      CenterLabel="Centered" />
+                break;
+            case TextFormat when SymbolicField is { } symbolicField:
+                <TextFormatProperties Font="SymbolicFieldCss.Font(symbolicField.Appearance, Language)"
+                                      Text="symbolicField.Appearance?.Text"
+                                      OrientationDisabled="@(symbolicField.Mode != SymbolicFieldMode.Output)" />
                 break;
             case TextFormat when Field is { } f:
-                <div class="object-stack">
-                    <PropertyGroup Title="Format:" Class="wide">
-                        <ObjectRow Name="Font" Value="@IoFieldTexts.Font(IoFieldFonts.Of(f, Language))" />
-                        <ObjectRow Name="Orientation" Value="@IoFieldTexts.Orientation(f.Text.Orientation)" />
-                    </PropertyGroup>
-                    <PropertyGroup Title="Alignment" Class="wide">
-                        <ObjectRow Name="Horizontal" Value="@IoFieldTexts.Horizontal(f.Text.HorizontalAlignment)" Control="ObjectRowControl.Combo" />
-                        <ObjectRow Name="Vertical" Value="@IoFieldTexts.Vertical(f.Text.VerticalAlignment)" Control="ObjectRowControl.Combo" />
-                    </PropertyGroup>
-                </div>
+                <TextFormatProperties Font="IoFieldFonts.Of(f, Language)" Text="f.Text"
+                                      FormatTitle="Format:" FontControl="ObjectRowControl.Text"
+                                      OrientationControl="ObjectRowControl.Text" />
                 break;
             default:
                 <div class="muted">@NotParsed</div>
@@ -195,7 +194,7 @@
     private static readonly string[] ObjectSections = [General, Layout];
 
     /// <summary>Разобранные разделы символического поля в порядке свойств TIA.</summary>
-    private static readonly string[] SymbolicSections = [General, Appearance, Layout];
+    private static readonly string[] SymbolicSections = [General, Appearance, Layout, TextFormat];
 
     /// <summary>Разделы кнопки в порядке свойств TIA.</summary>
     private static readonly string[] ButtonSections =
