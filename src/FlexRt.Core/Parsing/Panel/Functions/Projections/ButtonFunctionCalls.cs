@@ -3,10 +3,13 @@ using FlexRt.Model.Panel.Functions;
 
 namespace FlexRt.Parsing.Panel.Functions.Projections;
 
-/// <summary>Пары таблица/подкод и варианты параметров, подтверждённые компиляциями событий Button.</summary>
+/// <summary>
+/// Дополнительные пары таблица/подкод и варианты параметров системных функций (подтверждены компиляциями Button и
+/// Symbolic I/O field; применяются в общем разборе <see cref="FunctionReader"/>).
+/// </summary>
 internal static class ButtonFunctionCalls
 {
-    /// <summary>Дополнить общий разбор функциями и вариантами из списка Button.</summary>
+    /// <summary>Дополнить общий разбор функциями и вариантами, подтверждёнными на событиях объектов.</summary>
     /// <returns>Вызов с именами и параметрами в порядке TIA.</returns>
     public static FunctionCall Project(FwxDocument doc, FunctionCall call)
     {
@@ -32,7 +35,7 @@ internal static class ButtonFunctionCalls
         };
     }
 
-    /// <summary>LogTag кнопки: RECVAR с одной ссылкой на VAR содержит тег. Первый аргумент вызова — внутренний номер журнала.</summary>
+    /// <summary>LogTag: RECVAR с одной ссылкой на VAR содержит тег. Первый аргумент вызова — внутренний номер журнала.</summary>
     /// <returns>Вызов с тегом из VAR или исходные аргументы другой раскладки.</returns>
     private static FunctionCall LogTag(FwxDocument doc, FunctionCall call, IReadOnlyList<FunctionArgument> arguments)
     {

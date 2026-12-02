@@ -2,7 +2,6 @@ using FlexRt.Binary;
 using FlexRt.Model.Panel;
 using FlexRt.Model.Panel.Screens;
 using FlexRt.Parsing.Panel.Screens.Objects;
-using FlexRt.Parsing.Panel.Screens.Objects.Animations;
 using FlexRt.Parsing.Panel.Screens.Objects.Fields;
 using FlexRt.Parsing.Panel.Screens.Styles;
 
@@ -97,8 +96,7 @@ public static class IoFieldParser
     /// Прочитать I/O field всех объектов экранов в <see cref="FwxDocument.IoFields"/>. Разбирается после
     /// <see cref="ScreenObjectParser"/>; элемент читается один раз (объект шаблона — на многих экранах). Элемент VIEW_IN
     /// или VIEW_OUT с другим кодом типа (Text field и т. п.) пропускается без сообщения. Сбой элемента поля или его
-    /// стиля — предупреждение с таблицей и смещением, поля нет (объект остаётся рамкой). Ошибка Appearance сохраняет поле
-    /// с непрочитанными настройками анимации и предупреждением.
+    /// стиля — предупреждение с таблицей и смещением, поля нет (объект остаётся рамкой).
     /// </summary>
     public static void Parse(FwxDocument doc)
     {
@@ -174,7 +172,6 @@ public static class IoFieldParser
             ScreenObjectFlashingReader.HasStandardTimer(doc, item, e, links),
             flashOnLimit,
             IoFieldEventReader.Read(doc, table, item, e, links, who),
-            AppearanceAnimationReader.Read(doc, table, item, e, links),
             TabOrder: isIn ? (int)b.D4(p + e + TabOrderOffset) : null)
         {
             Fonts = fonts

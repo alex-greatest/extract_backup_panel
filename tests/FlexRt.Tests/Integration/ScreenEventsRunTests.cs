@@ -36,7 +36,7 @@ public sealed class ScreenEventsRunTests
     /// <summary>
     /// Каждая функция карты TIA (экран, функция, параметры) — на вкладке Events своего экрана: то же имя (у пар — одно
     /// из имён через « / », у RecipeView — одно), те же имена параметров и значения (кроме <see cref="Shown"/>);
-    /// LogTag и GetDataRecordName — отдельно (<see cref="Expected"/>).
+    /// GetDataRecordName — отдельно (<see cref="Expected"/>).
     /// </summary>
     [Theory]
     [InlineData("20_all_functions")]
@@ -284,16 +284,11 @@ public sealed class ScreenEventsRunTests
 
     /// <summary>
     /// Параметры функции, как их показывает окно: <c>имя=значение</c> из карты TIA с заменами <see cref="Shown"/>;
-    /// LogTag — оба параметра элемента (номер журнала и ссылка на RECVAR — не разобраны), у GetDataRecordName второй
-    /// тег — ссылка на таблицу 0 (нет в TOC, <c>?</c>).
+    /// у GetDataRecordName второй тег — ссылка на таблицу 0 (нет в TOC, <c>?</c>).
     /// </summary>
     /// <returns>Строки параметров.</returns>
     private static string[] Expected(string function, JsonElement record)
     {
-        if (function == "LogTag")
-        {
-            return ["Параметр 1=объект 0x0 #2", "Tag=RECVAR 4"];
-        }
         var parameters = record.GetProperty("params").EnumerateArray()
             .Select(p => (Name: p[0].GetString()!, Value: p[1].GetString()!))
             .Select(p => $"{p.Name}={Shown.GetValueOrDefault(p.Value, p.Value)}")

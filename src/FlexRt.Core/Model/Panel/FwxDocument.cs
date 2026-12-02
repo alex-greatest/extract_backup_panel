@@ -78,6 +78,11 @@ public sealed class FwxDocument
     public List<SymbolicFieldGeneral> SymbolicFields { get; } = [];
     /// <summary>Свойства General кнопок, по элементу один раз; неподтверждённые виды не включаются.</summary>
     public List<ButtonGeneral> Buttons { get; } = [];
+    /// <summary>
+    /// Анимации разобранных объектов экранов (I/O field, Button, Symbolic I/O field) по элементу объекта:
+    /// Appearance, условия Visibility/Control enable и движения.
+    /// </summary>
+    public Dictionary<VarReference, ScreenObjectAnimations> ObjectAnimations { get; } = [];
     /// <summary>Имена VB-скриптов из FUNC_COMMONSCRI в порядке номеров из FUNC_SCRIPT.</summary>
     internal IReadOnlyList<string> ScriptNames { get; set; } = [];
     /// <summary>События экранов Loaded и Cleared из FUNC_LIST и ADAPTDEMULTIPLE, в порядке <see cref="Screens"/>, Loaded перед Cleared.</summary>

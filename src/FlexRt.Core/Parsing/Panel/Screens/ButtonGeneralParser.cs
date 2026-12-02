@@ -5,7 +5,6 @@ using FlexRt.Parsing.Panel.Screens.Buttons;
 using FlexRt.Parsing.Panel.Screens.Buttons.Appearance;
 using FlexRt.Parsing.Panel.Screens.Buttons.Captions;
 using FlexRt.Parsing.Panel.Screens.Objects;
-using FlexRt.Parsing.Panel.Screens.Objects.Animations;
 
 namespace FlexRt.Parsing.Panel.Screens;
 
@@ -108,7 +107,7 @@ public static class ButtonGeneralParser
         return ReadOperatorProperties(doc, table, item, body, button);
     }
 
-    /// <summary>Прочитать Appearance, Flashing и Security из заголовка кнопки. Ошибка права сохраняет остальные свойства.</summary>
+    /// <summary>Прочитать Flashing, события и Security из заголовка кнопки. Ошибка права сохраняет остальные свойства.</summary>
     /// <returns>Кнопка со считанными свойствами управления.</returns>
     private static ButtonGeneral ReadOperatorProperties(FwxDocument doc, TocEntry table, TableItem item, long body, ButtonGeneral button)
     {
@@ -121,7 +120,6 @@ public static class ButtonGeneralParser
             AllowOperatorControl = allowOperatorControl,
             Authorization = authorization,
             AuthorizationRead = authorizationRead,
-            AnimatedAppearance = AppearanceAnimationReader.Read(doc, table, item, body, links),
             Events = ButtonEventReader.Read(doc, table, item, body, links),
             Flashing = flashing
         };

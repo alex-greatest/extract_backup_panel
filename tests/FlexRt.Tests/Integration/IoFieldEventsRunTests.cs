@@ -89,7 +89,7 @@ public sealed class IoFieldEventsRunTests
 
     /// <summary>Функции XML в порядке TIA; значения параметров — ссылки по имени или константы.</summary>
     /// <returns>Строки функций с параметрами.</returns>
-    private static string[] ExpectedFunctions(XElement? expectedEvent) =>
+    internal static string[] ExpectedFunctions(XElement? expectedEvent) =>
         expectedEvent is null ? [] : [.. expectedEvent.Descendants("Hmi.Event.FunctionListEntry").Select(f =>
             string.Join(" ", [f.Element("AttributeList")!.Element("Name")!.Value,
                 .. f.Descendants("Hmi.Event.FunctionListEntryParameter").Select(p =>
@@ -97,6 +97,6 @@ public sealed class IoFieldEventsRunTests
 
     /// <summary>Функция окна одной строкой, без порядкового номера.</summary>
     /// <returns>Имя функции и пары имя=значение.</returns>
-    private static string Line(FunctionView function) =>
+    internal static string Line(FunctionView function) =>
         string.Join(" ", [function.Name, .. function.Parameters.Select(p => $"{p.Name}={p.Value}")]);
 }

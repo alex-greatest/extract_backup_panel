@@ -7,7 +7,8 @@ namespace FlexRt.Model.Panel.Screens;
 /// <param name="Element">Элемент объекта: Id таблицы и номер элемента.</param>
 /// <param name="Mode">Режим (Type → Mode).</param>
 /// <param name="Tag">
-/// Имя тега (Process → Tag): элемент VAR прямой ссылки или VAR / VARLIST через ADAPTVALUECHANG; не найден — <c>null</c>.
+/// Имя тега (Process → Tag): элемент VAR, VARLIST или ARRAYELEMENT прямой ссылки либо через ADAPTVALUECHANG;
+/// не найден — <c>null</c>.
 /// </param>
 /// <param name="TagVia">
 /// Тег не найден, а ссылки есть: таблица и номер элемента первой ссылки с единицы (<c>RECVAR 4</c>) — тег через таблицу,
@@ -39,9 +40,6 @@ namespace FlexRt.Model.Panel.Screens;
 /// </param>
 /// <param name="FlashOnLimit">Flash on limit violation (Flashing); без Range у тега в файле нет.</param>
 /// <param name="Events">События с функциями (вкладка Events); событий нет — <c>null</c> или пусто.</param>
-/// <param name="Appearance">Анимация Appearance; ссылки нет — null, сбой — Ranges null.</param>
-/// <param name="Conditions">Условия Visibility и Control enable обёрток поля.</param>
-/// <param name="Movements">Движения обёрток поля.</param>
 /// <param name="TabOrder">Порядок обхода VIEW_IN; у Output значение в FWC отсутствует — null.</param>
 public sealed record IoField(
     VarReference Element,
@@ -66,9 +64,6 @@ public sealed record IoField(
     bool Flashing = false,
     LimitFlashing FlashOnLimit = LimitFlashing.NotInFile,
     IReadOnlyList<ObjectEvent>? Events = null,
-    AppearanceAnimation? Appearance = null,
-    IReadOnlyList<FieldCondition>? Conditions = null,
-    IReadOnlyList<FieldMovement>? Movements = null,
     int? TabOrder = null)
 {
     /// <summary>Шрифты по языкам Runtime в порядке FONT; Font сохраняет первый шрифт для прежних вызовов.</summary>

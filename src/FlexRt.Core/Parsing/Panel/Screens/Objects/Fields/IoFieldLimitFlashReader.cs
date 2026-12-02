@@ -26,9 +26,6 @@ internal static class IoFieldLimitFlashReader
     /// <summary>Таблица пределов тега: первая ссылка SYMB на неё отличает мигание по пределам от анимации.</summary>
     private const string LimitTable = "LIMIT";
 
-    /// <summary>Мультиплексированный тег; состояние пределов в ссылке SYMB отличает слово 0x10 от нуля у Appearance.</summary>
-    private const string VarListTable = "VARLIST";
-
     /// <summary>Смещение первого служебного слова первой ссылки SYMB; подтверждено на Output с VARLIST, TIA V21.</summary>
     private const int ReferenceRoleOffset = 0x0c;
 
@@ -99,13 +96,17 @@ internal static class IoFieldLimitFlashReader
         return null;
     }
 
+    /// <summary>Проверяет, задаёт ли первое служебное слово первой ссылки SYMB состояние пределов (<c>0x10</c>).</summary>
+    /// <returns><c>true</c>, если слово равно <see cref="LimitStateRole"/>.</returns>
+    public static bool IsLimitStateRole(FwxBinary b, TableItem item) => b.D2(item.Offset + ReferenceRoleOffset) == LimitStateRole;
+
     /// <summary>LIMIT или VARLIST со словом состояния пределов; Appearance с VARLIST использует слово 0.</summary>
     /// <returns>Ссылка ведёт на состояние пределов, а не значение тега анимации.</returns>
     private static bool IsLimitState(FwxDocument doc, TableItem item, VarReference link) =>
         doc.FindTable(link.Table)?.Name switch
         {
             LimitTable => true,
-            VarListTable => doc.Binary.D2(item.Offset + ReferenceRoleOffset) == LimitStateRole,
+            IoFieldTagReader.VarListTable => IsLimitStateRole(doc.Binary, item),
             _ => false
         };
 

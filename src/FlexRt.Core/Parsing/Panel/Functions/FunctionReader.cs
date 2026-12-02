@@ -91,30 +91,26 @@ internal static class FunctionReader
             Names(doc, entry, arguments),
             entry?.Parameters ?? [],
             arguments);
-        return ScreenFunctionCalls.Project(doc, call);
+        return ButtonFunctionCalls.Project(doc, ScreenFunctionCalls.Project(doc, call));
     }
 
     /// <summary>Прочитать функции события при перечислении, сохраняя порядок и повторы ссылок.</summary>
     /// <param name="doc">Документ панели.</param>
     /// <param name="functions">Ссылки из списка события.</param>
-    /// <param name="project">Дополнительное преобразование функции для объекта.</param>
     /// <returns>Вызовы, включая непрочитанные функции.</returns>
-    public static IEnumerable<FunctionCall> ReadCalls(
-        FwxDocument doc, IReadOnlyList<VarReference> functions, Func<FwxDocument, FunctionCall, FunctionCall>? project = null) =>
-        functions.Select(function => ReadOrUnread(doc, function, project));
+    public static IEnumerable<FunctionCall> ReadCalls(FwxDocument doc, IReadOnlyList<VarReference> functions) =>
+        functions.Select(function => ReadOrUnread(doc, function));
 
     /// <summary>Сбой чтения или преобразования функции даёт предупреждение и непрочитанный вызов.</summary>
     /// <param name="doc">Документ панели.</param>
     /// <param name="function">Ссылка из списка; таблица есть в TOC (проверяет читатель списка).</param>
-    /// <param name="project">Дополнительное преобразование функции для объекта.</param>
     /// <returns>Вызов функции; не прочитана — <see cref="FunctionCall.Arguments"/> <c>null</c>.</returns>
-    private static FunctionCall ReadOrUnread(FwxDocument doc, VarReference function, Func<FwxDocument, FunctionCall, FunctionCall>? project)
+    private static FunctionCall ReadOrUnread(FwxDocument doc, VarReference function)
     {
         var table = doc.FindTable(function.Table)!;
         try
         {
-            var call = Read(doc, table, function.Index);
-            return project is null ? call : project(doc, call);
+            return Read(doc, table, function.Index);
         }
         catch (FwxFormatException e)
         {

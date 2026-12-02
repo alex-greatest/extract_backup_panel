@@ -6,7 +6,7 @@ using FlexRt.Parsing.Panel.Screens.Objects.Fields;
 
 namespace FlexRt.Parsing.Panel.Screens;
 
-/// <summary>Symbolic I/O field: General (режим, тег, число видимых строк, список из SYMB), Appearance, Flashing, Limits и Security.</summary>
+/// <summary>Symbolic I/O field: General (режим, тег, число видимых строк, список из SYMB), Appearance, Flashing, Limits, Security и Events.</summary>
 public static class SymbolicFieldGeneralParser
 {
     /// <summary>Таблица выпадающих символических полей (Input и Input/output).</summary>
@@ -85,44 +85,46 @@ public static class SymbolicFieldGeneralParser
             return null;
         }
         var links = NamedElement.TryReferences(b, item) ?? [];
+        var field = state
+            ? SymbolicFieldStateReader.Read(doc, table, item, body,
+                ReadTag(doc, links, new SymbolicFieldGeneral(obj.Element, SymbolicFieldMode.TwoState, null, false, null, null, false, null)))
+            : ReadListField(doc, table, item, body, links, obj.Element, output);
         var who = $"запись {item.Index + 1}: объект {obj.Name}";
-        if (state)
+        var (authorization, authorizationRead) = ScreenObjectSecurityReader.TryReadAuthorization(doc, links);
+        var (limits, flashOnLimit) = FieldLimitsReader.Read(doc, links, who, includePropertyAdapter: true);
+        var events = !state && !output
+            ? SymbolicFieldEventReader.Read(doc, table, item, body, links, who)
+            : null;
+        return field with
         {
-            var baseState = ReadTag(doc, links,
-                new SymbolicFieldGeneral(obj.Element, SymbolicFieldMode.TwoState, null, false, null, null, false, null));
-            return ReadOperatorProperties(doc, item, body, links, who,
-                SymbolicFieldStateReader.Read(doc, table, item, body, baseState));
-        }
+            AllowOperatorControl = ScreenObjectSecurityReader.AllowsOperatorControl(b.D4(item.Offset + body)),
+            Authorization = authorization,
+            AuthorizationRead = authorizationRead,
+            Flashing = ScreenObjectFlashingReader.ReadViaAdapter(doc, links),
+            Limits = limits,
+            FlashOnLimit = flashOnLimit,
+            Events = events
+        };
+    }
+
+    /// <summary>Прочитать General, оформление и текстовый список для режимов Input, Input/output и Output.</summary>
+    /// <returns>Поле со считанными режимом, оформлением и записями SYMB.</returns>
+    /// <exception cref="FwxFormatException">Поля General выходят за границы записи.</exception>
+    private static SymbolicFieldGeneral ReadListField(
+        FwxDocument doc, TocEntry table, TableItem item, long body, IReadOnlyList<VarReference> links, VarReference element, bool output)
+    {
+        var b = doc.Binary;
         var mode = output ? SymbolicFieldMode.Output : ReadComboMode(b, table, item, body);
         var visible = output ? null : (int?)ReadWord(b, table, item, body + ComboEntriesOffset);
         var symbol = ListLink(b, item, body, links, output ? OutputListRole : ComboListRole);
         var appearance = output
             ? SymbolicFieldAppearanceReader.ReadOutput(doc, table, item, body)
             : SymbolicFieldAppearanceReader.ReadCombo(doc, table, item, body);
-        var field = new SymbolicFieldGeneral(obj.Element, mode, null, false, null, visible, symbol is not null, null)
+        var field = new SymbolicFieldGeneral(element, mode, null, false, null, visible, symbol is not null, null)
         {
             Appearance = appearance
         };
-        var populated = symbol is { } link ? ReadSymbol(doc, table, item, field, link) : field;
-        return ReadOperatorProperties(doc, item, body, links, who, populated);
-    }
-
-    /// <summary>Прочитать Flashing, Limits и Security из заголовка и ссылок символического поля.</summary>
-    /// <returns>Поле со считанными свойствами мигания, пределов и безопасности.</returns>
-    private static SymbolicFieldGeneral ReadOperatorProperties(
-        FwxDocument doc, TableItem item, long body, IReadOnlyList<VarReference> links, string who, SymbolicFieldGeneral field)
-    {
-        var (authorization, authorizationRead) = ScreenObjectSecurityReader.TryReadAuthorization(doc, links);
-        var (limits, flashOnLimit) = FieldLimitsReader.Read(doc, links, who, includePropertyAdapter: true);
-        return field with
-        {
-            AllowOperatorControl = ScreenObjectSecurityReader.AllowsOperatorControl(doc.Binary.D4(item.Offset + body)),
-            Authorization = authorization,
-            AuthorizationRead = authorizationRead,
-            Flashing = ScreenObjectFlashingReader.ReadViaAdapter(doc, links),
-            Limits = limits,
-            FlashOnLimit = flashOnLimit
-        };
+        return symbol is { } link ? ReadSymbol(doc, table, item, field, link) : field;
     }
 
     /// <summary>Режим объекта VIEW_COMBOBOX.</summary>
@@ -197,14 +199,31 @@ public static class SymbolicFieldGeneralParser
     /// <returns>Свойства с именем тега или отметкой, что тег не прочитан.</returns>
     private static SymbolicFieldGeneral ReadTag(FwxDocument doc, IReadOnlyList<VarReference> links, SymbolicFieldGeneral field)
     {
-        var tagLinks = links.Where(link => IsTagLink(doc, link)).ToArray();
-        if (tagLinks.Length == 0)
+        VarReference? chosen = null;
+        foreach (var candidate in links)
+        {
+            if (candidate.Table == 0)
+            {
+                continue;
+            }
+            var name = doc.FindTable(candidate.Table)?.Name;
+            if (IoFieldTagReader.IsTagTable(name))
+            {
+                chosen = candidate;
+                break;
+            }
+            if (name == ValueChangeList.Table)
+            {
+                chosen ??= candidate;
+            }
+        }
+        if (chosen is not { } link)
         {
             return field;
         }
         try
         {
-            var tag = IoFieldTagReader.Read(doc, tagLinks);
+            var tag = IoFieldTagReader.ReadSingle(doc, link);
             return field with { Tag = tag.Name, TagUnread = tag.Via is not null };
         }
         catch (FwxFormatException error)
@@ -213,9 +232,4 @@ public static class SymbolicFieldGeneralParser
             return field with { TagUnread = true };
         }
     }
-
-    /// <summary>Ссылка, которую существующий разбор тегов может разрешить.</summary>
-    /// <returns>Ссылка на тег либо на ADAPTVALUECHANG.</returns>
-    private static bool IsTagLink(FwxDocument doc, VarReference link) =>
-        doc.FindTable(link.Table)?.Name is "VAR" or "VARLIST" or "ADAPTVALUECHANG";
 }

@@ -63,6 +63,39 @@ public static class StepCopies
     /// </summary>
     public const string SymbolicProperties = "data/real/steps-symbolic-props/results";
 
+    /// <summary>
+    /// Сводный экран анимаций символического поля Project1 (TIA V21, TP700 Comfort): 7 полей всех четырёх режимов
+    /// на Root screen (Appearance, Visibility, Control enable, Movements, теги ПЛК, без тега, Flash on limit).
+    /// </summary>
+    public const string SymbolicAnimationsUi = "data/real/steps-symbolic-animations/ui";
+
+    /// <summary>
+    /// Анимации с мультиплексированными тегами <c>MuxDInt</c> и <c>MuxUInt</c> (VARLIST) для Symbolic I/O field,
+    /// I/O field и Button (TIA V21, TP700 Comfort).
+    /// </summary>
+    public const string MultiplexAnimations = "data/real/steps-mux-animations";
+
+    /// <summary>Одноосевые движения Direct movement на мультиплексированных тегах VARLIST (TIA V21, TP700 Comfort).</summary>
+    public const string AnimationLimits = "data/real/steps-anim-limits/results";
+
+    /// <summary>Элементы массива ARRAYELEMENT (<c>ArrInt[2..4]</c>) в ProcessValue и всех анимациях (TIA V21, TP700 Comfort).</summary>
+    public const string ArrayElementAnimations = "data/real/steps-anim-limits2/results";
+
+    /// <summary>Совместные Appearance и Flash on limit violation I/O field с мультиплексированным тегом VARLIST (TIA V21).</summary>
+    public const string IoFieldMuxAppearance = "data/real/iofield-rendering-flashing-20261116/ui";
+
+    /// <summary>События Symbolic I/O field (все 4 режима, списки, Authorization, VB и системные функции; TIA V21, TP700).</summary>
+    public const string SymbolicEvents = "data/real/steps-symbolic-events/results";
+
+    /// <summary>Крайние случаи событий Symbolic I/O field (Authorization без событий/тега, TabIndex, анимации, SingleBit).</summary>
+    public const string SymbolicEventsEdge = "data/real/steps-symbolic-events/func-probe/results/edge";
+
+    /// <summary>VB-скрипты в событиях Symbolic I/O field (OnFinishInput, SmartTags, Authorization).</summary>
+    public const string SymbolicEventsVb = "data/real/steps-symbolic-events/func-probe-2/results/vb";
+
+    /// <summary>Проверенные функции OnFinishInput и PLC-функции (SetPLCMode/GetPLCMode/SetPLCDateTime) на Symbolic I/O field.</summary>
+    public const string SymbolicEventsFunctions = "data/real/steps-symbolic-events/func-probe-3/results";
+
     /// <summary>Папка шаговых копий; её нет — провал теста с сообщением, что копии вне git.</summary>
     /// <param name="folder">Папка копий относительно корня репозитория.</param>
     /// <returns>Абсолютный путь к папке.</returns>
@@ -82,5 +115,15 @@ public static class StepCopies
         var path = RepositoryPaths.InRepo($"{folder}/{step}");
         Assert.True(File.Exists(path), $"нет {folder}/{step} (шаговые копии вне git): проверка невозможна");
         return path;
+    }
+
+    /// <summary>Проверить наличие шаговой копии и вернуть путь относительно корня репозитория (для <see cref="CorruptedCopy"/>).</summary>
+    /// <param name="folder">Папка копий относительно корня репозитория.</param>
+    /// <param name="step">Имя файла копии.</param>
+    /// <returns>Относительный путь <c>folder/step</c>.</returns>
+    public static string RelativePath(string folder, string step)
+    {
+        Path(folder, step);
+        return $"{folder}/{step}";
     }
 }

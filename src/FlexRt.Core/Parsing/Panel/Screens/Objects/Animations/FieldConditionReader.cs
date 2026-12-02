@@ -8,13 +8,28 @@ namespace FlexRt.Parsing.Panel.Screens.Objects.Animations;
 /// <summary>Условия VIEW_DARK: LIMIT для Range, SYMB для Single bit; опыты V21, TP700 Comfort.</summary>
 internal static class FieldConditionReader
 {
+    /// <summary>Таблица условий по диапазону.</summary>
+    private const string LimitTable = "LIMIT";
+
+    /// <summary>Таблица условий по одному биту.</summary>
+    private const string SymbTable = "SYMB";
+
     /// <summary>Длина тела LIMIT: флаги и два VARIANT по 16 байт.</summary>
     private const int LimitBodySize = 0x28;
 
     /// <summary>Длина тела SYMB Single bit: заголовок, маска, заголовок значений и два i16.</summary>
     private const int BitBodySize = 0x10;
 
-    /// <summary>Бит активного состояния в байте флагов LIMIT на +1 от конца ссылок.</summary>
+    /// <summary>Число записей маски в SYMB Single bit.</summary>
+    private const int SingleBitCount = 1;
+
+    /// <summary>Код режима Single bit в SYMB.</summary>
+    private const int SingleBitMode = 4;
+
+    /// <summary>Размер значения состояния бита в SYMB (u16).</summary>
+    private const int BitValueSize = 2;
+
+    /// <summary>Бит активного состояния в байте флагов LIMIT на +0x01 от конца ссылок.</summary>
     private const int ActiveFlag = 0x08;
 
     /// <summary>Прочитать условие, сохранив поле при ошибке данных анимации.</summary>
@@ -37,25 +52,23 @@ internal static class FieldConditionReader
     /// <exception cref="FwxFormatException">Неизвестная таблица, раскладка или повреждённый элемент.</exception>
     private static FieldCondition ReadRecord(FwxDocument doc, VarReference link, FieldConditionKind kind, long sourceOffset)
     {
-        var table = AnimationLinkReader.Table(doc, link, "VIEW_DARK", sourceOffset);
+        var table = AnimationLinkReader.Table(doc, link, ObjectWrapperReader.DarkTable, sourceOffset);
         var item = ElementLink.Item(doc, table, link.Index);
         var b = doc.Binary;
         var (end, links) = ReferenceHeader.Read(b, item, table.Name);
+        string? tag = null;
         if (links.Count > 0)
         {
-            var tagTable = AnimationLinkReader.Table(doc, links[0], table.Name, item.Offset + 0x08);
-            if (tagTable.Name is "VAR" or "VARLIST")
-            {
-                ElementLink.Item(doc, tagTable, links[0].Index);
-            }
+            AnimationLinkReader.CheckTagTarget(doc, links[0], table.Name, item.Offset + 0x08);
+            tag = IoFieldTagReader.Read(doc, links).Name;
         }
-        var tag = IoFieldTagReader.Read(doc, links).Name;
         var p = item.Offset + end;
         return table.Name switch
         {
-            "LIMIT" when end + LimitBodySize <= item.Length => new FieldCondition(kind, tag, null,
-                Value(b, table, p + 0x08), Value(b, table, p + 0x18), (b.D1(p + 1) & ActiveFlag) != 0),
-            "SYMB" when end + BitBodySize <= item.Length && b.D2(p) == 1 && b.D2(p + 2) == 4 => ReadBit(b, table, item, p, kind, tag),
+            LimitTable when end + LimitBodySize <= item.Length => new FieldCondition(kind, tag, null,
+                Value(b, table, p + 0x08), Value(b, table, p + 0x18), (b.D1(p + 0x01) & ActiveFlag) != 0),
+            SymbTable when end + BitBodySize <= item.Length
+                && b.D2(p) == SingleBitCount && b.D2(p + 0x02) == SingleBitMode => ReadBit(b, table, item, p, kind, tag),
             _ => throw new FwxFormatException(table.Name, item.Offset, $"запись {item.Index + 1}: условие анимации поля не разобрано")
         };
     }
@@ -65,8 +78,8 @@ internal static class FieldConditionReader
     /// <exception cref="FwxFormatException">Маска или размер значения не соответствуют Single bit.</exception>
     private static FieldCondition ReadBit(FwxBinary b, TocEntry table, TableItem item, long p, FieldConditionKind kind, string? tag)
     {
-        var mask = (uint)b.D4(p + 4);
-        return BitOperations.IsPow2(mask) && b.D1(p + 0x0a) == 2
+        var mask = (uint)b.D4(p + 0x04);
+        return BitOperations.IsPow2(mask) && b.D1(p + 0x0a) == BitValueSize
             ? new FieldCondition(kind, tag, BitOperations.TrailingZeroCount(mask), null, null, b.D2(p + 0x0e) != 0)
             : throw new FwxFormatException(table.Name, item.Offset, $"запись {item.Index + 1}: условие Single bit не разобрано");
     }

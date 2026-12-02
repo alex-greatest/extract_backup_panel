@@ -6,125 +6,208 @@ using FlexRt.Parsing.Panel.Screens.Objects.Animations;
 
 namespace FlexRt.Parsing.Panel.Screens;
 
-/// <summary>Условия VIEW_DARK и движения VIEW_MOVE для прочитанных I/O field и Button.</summary>
-public static class ScreenObjectAnimationParser
+/// <summary>Анимации прочитанных I/O field, Button и Symbolic I/O field: Appearance (ADAPTDYNATTRIBU → SYMB), условия VIEW_DARK и движения VIEW_MOVE.</summary>
+public sealed class ScreenObjectAnimationParser
 {
-    /// <summary>Прочитать общие обёртки анимаций после разбора полей и кнопок.</summary>
+    /// <summary>Минимальная длина тела VIEW_DARK: 4-байтная пара объекта и 4 байта хвоста.</summary>
+    private const int DarkBodySize = 0x08;
+
+    /// <summary>Смещение первой ссылки в заголовке обёртки VIEW_DARK.</summary>
+    private const int ReferencesOffset = 0x08;
+
+    /// <summary>Размер одной ссылки в заголовке обёртки.</summary>
+    private const long LinkSize = 8;
+
+    /// <summary>Смещение второго служебного слова (роли условия) первой ссылки: 0x08 + 0x06.</summary>
+    private const int RoleWordOffset = 0x0e;
+
+    /// <summary>Второе служебное слово ссылки условия Visibility в VIEW_DARK.</summary>
+    private const int VisibilityRole = 0;
+
+    /// <summary>Второе служебное слово ссылки условия Control enable в VIEW_DARK.</summary>
+    private const int ControlEnableRole = 0x19;
+
+    private readonly FwxDocument _doc;
+    private readonly TocEntry? _darkTable;
+    private readonly TocEntry? _moveTable;
+    private readonly HashSet<VarReference> _targets;
+    private readonly Dictionary<VarReference, List<FieldCondition>> _conditions = [];
+    private readonly Dictionary<VarReference, List<FieldMovement>> _movements = [];
+    private readonly Dictionary<VarReference, IReadOnlyList<VarReference>> _collected = [];
+
+    /// <summary>Создать состояние обхода анимаций для одного документа.</summary>
+    private ScreenObjectAnimationParser(FwxDocument doc, HashSet<VarReference> targets)
+    {
+        _doc = doc;
+        _targets = targets;
+        _darkTable = doc.FindTable(ObjectWrapperReader.DarkTable);
+        _moveTable = doc.FindTable(ObjectWrapperReader.MoveTable);
+    }
+
+    /// <summary>
+    /// Прочитать анимации всех разобранных полей, кнопок и символических полей в
+    /// <see cref="FwxDocument.ObjectAnimations"/>. Ошибка Appearance или отдельной обёртки даёт предупреждение и не
+    /// отменяет остальные анимации объекта.
+    /// </summary>
     public static void Parse(FwxDocument doc)
     {
-        var settings = doc.IoFields.Select(field => field.Element).Concat(doc.Buttons.Select(button => button.Element))
-            .ToDictionary(element => element, _ => (Conditions: new List<FieldCondition>(), Movements: new List<FieldMovement>()));
-        var collected = new Dictionary<VarReference, IReadOnlyList<VarReference>>();
-        foreach (var element in doc.Screens.Where(screen => !screen.IsService).SelectMany(screen => screen.Objects))
+        var targets = new HashSet<VarReference>(doc.IoFields.Select(field => field.Element)
+            .Concat(doc.Buttons.Select(button => button.Element))
+            .Concat(doc.SymbolicFields.Select(field => field.Element)));
+        if (targets.Count == 0)
         {
-            Collect(doc, element, settings, collected, 0);
+            return;
         }
-        for (var i = 0; i < doc.IoFields.Count; i++)
+        new ScreenObjectAnimationParser(doc, targets).Run();
+    }
+
+    /// <summary>Собрать обёртки VIEW_DARK/VIEW_MOVE и прочитать Appearance для всех целевых объектов.</summary>
+    private void Run()
+    {
+        if (_darkTable is not null || _moveTable is not null)
         {
-            var field = doc.IoFields[i];
-            var (conditions, movements) = settings[field.Element];
-            doc.IoFields[i] = field with
+            foreach (var element in _doc.Screens.Where(screen => !screen.IsService).SelectMany(screen => screen.Objects))
             {
-                Conditions = conditions.Count > 0 ? conditions : field.Conditions,
-                Movements = movements.Count > 0 ? movements : field.Movements
-            };
+                if (WrapperTable(element.Table) is not null)
+                {
+                    Collect(element, 0);
+                }
+            }
         }
-        for (var i = 0; i < doc.Buttons.Count; i++)
+        var dynamicTable = _doc.FindTable(AppearanceAnimationReader.DynamicTable);
+        var owners = new Dictionary<int, TocEntry?>();
+        foreach (var element in _targets)
         {
-            var button = doc.Buttons[i];
-            var (conditions, movements) = settings[button.Element];
-            doc.Buttons[i] = button with { Conditions = conditions, Movements = movements };
+            if (!owners.TryGetValue(element.Table, out var owner))
+            {
+                owners[element.Table] = owner = _doc.FindTable(element.Table);
+            }
+            var appearance = owner is null ? null : AppearanceAnimationReader.Read(_doc, owner, element.Index, dynamicTable);
+            var objectConditions = _conditions.GetValueOrDefault(element);
+            var objectMovements = _movements.GetValueOrDefault(element);
+            _doc.ObjectAnimations[element] = appearance is null && objectConditions is null && objectMovements is null
+                ? ScreenObjectAnimations.Empty
+                : new ScreenObjectAnimations(
+                    appearance,
+                    objectConditions ?? [],
+                    objectMovements ?? []);
         }
     }
 
     /// <summary>Найти объекты внутри обёртки; сбой её настройки не скрывает объекты от внешних обёрток.</summary>
-    /// <returns>Ссылки на поля и кнопки в поддереве.</returns>
-    private static IReadOnlyList<VarReference> Collect(FwxDocument doc, VarReference element,
-        IReadOnlyDictionary<VarReference, (List<FieldCondition> Conditions, List<FieldMovement> Movements)> settings,
-        Dictionary<VarReference, IReadOnlyList<VarReference>> collected, int depth)
+    /// <returns>Ссылки на поля, кнопки и символические поля в поддереве.</returns>
+    private IReadOnlyList<VarReference> Collect(VarReference element, int depth)
     {
-        if (settings.ContainsKey(element))
+        if (_targets.Contains(element))
         {
             return [element];
         }
-        if (collected.TryGetValue(element, out var previous))
-        {
-            return previous;
-        }
-        collected[element] = [];
-        if (depth > ObjectWrapperReader.MaxDepth || doc.FindTable(element.Table) is not { Name: ObjectWrapperReader.DarkTable or ObjectWrapperReader.MoveTable } table)
+        if (depth > ObjectWrapperReader.MaxDepth || WrapperTable(element.Table) is not { } table)
         {
             return [];
         }
+        if (_collected.TryGetValue(element, out var previous))
+        {
+            return previous;
+        }
+        _collected[element] = [];
         try
         {
-            var item = ElementLink.Item(doc, table, element.Index);
-            var (end, links) = ReferenceHeader.Read(doc.Binary, item, table.Name);
-            var inner = ObjectWrapperReader.Read(doc.Binary, table, item, end);
-            var nested = inner.SelectMany(child => Collect(doc, child, settings, collected, depth + 1)).Distinct().ToArray();
-            collected[element] = nested;
-            if (nested.Length == 0)
+            var item = ElementLink.Item(_doc, table, element.Index);
+            var (end, links) = ReferenceHeader.Read(_doc.Binary, item, table.Name);
+            var inner = ObjectWrapperReader.Read(_doc.Binary, table, item, end);
+            var nested = CollectChildren(inner, depth + 1);
+            _collected[element] = nested;
+            if (nested.Count == 0)
             {
                 return nested;
             }
-            if (table.Name == ObjectWrapperReader.DarkTable && (links.Count == 0 || end + 8 > item.Length))
+            if (table == _darkTable && (links.Count == 0 || end + DarkBodySize > item.Length))
             {
                 throw new FwxFormatException(table.Name, item.Offset, $"запись {item.Index + 1}: назначение условия поля не прочитано");
             }
-            Apply(doc, table, item, links, nested, settings);
+            Apply(table, item, links, nested);
             return nested;
         }
         catch (FwxFormatException e)
         {
-            if (!doc.Warnings.Contains(e.Message))
+            if (!_doc.Warnings.Contains(e.Message))
             {
-                doc.Warnings.Add(e.Message);
+                _doc.Warnings.Add(e.Message);
             }
-            return collected[element];
+            return _collected[element];
         }
     }
 
-    /// <summary>Добавить настройки обёртки всем прочитанным объектам внутри неё.</summary>
-    private static void Apply(FwxDocument doc, TocEntry table, TableItem item, IReadOnlyList<VarReference> links,
-        IReadOnlyList<VarReference> objects,
-        IReadOnlyDictionary<VarReference, (List<FieldCondition> Conditions, List<FieldMovement> Movements)> settings)
+    /// <summary>Собрать целевые объекты из дочерних ссылок обёртки без лишних выделений на одиночных обёртках.</summary>
+    /// <returns>Уникальные ссылки целевых объектов в поддереве.</returns>
+    private IReadOnlyList<VarReference> CollectChildren(List<VarReference> inner, int depth) => inner.Count switch
     {
-        if (table.Name != ObjectWrapperReader.MoveTable)
+        0 => [],
+        1 => Collect(inner[0], depth),
+        _ => [.. inner.SelectMany(child => Collect(child, depth)).Distinct()]
+    };
+
+    /// <summary>Добавить настройки обёртки всем прочитанным объектам внутри неё.</summary>
+    private void Apply(TocEntry table, TableItem item, IReadOnlyList<VarReference> links, IReadOnlyList<VarReference> objects)
+    {
+        if (table != _moveTable)
         {
-            ApplyConditions(doc, table, item, links, objects, settings);
+            ApplyConditions(table, item, links, objects);
             return;
         }
-        if (FieldMovementReader.Read(doc, item, links) is not { } movement)
+        if (FieldMovementReader.Read(_doc, item, links) is not { } movement)
         {
             return;
         }
         foreach (var element in objects)
         {
-            settings[element].Movements.Add(movement);
+            AddSetting(_movements, element, movement);
         }
     }
 
     /// <summary>Прочитать условия по порядку; неизвестная роль даёт предупреждение, остальные ссылки продолжаются.</summary>
-    private static void ApplyConditions(FwxDocument doc, TocEntry table, TableItem item,
-        IReadOnlyList<VarReference> links, IReadOnlyList<VarReference> objects,
-        IReadOnlyDictionary<VarReference, (List<FieldCondition> Conditions, List<FieldMovement> Movements)> settings)
+    private void ApplyConditions(TocEntry table, TableItem item, IReadOnlyList<VarReference> links, IReadOnlyList<VarReference> objects)
     {
         for (var i = 0; i < links.Count; i++)
         {
             // Второе служебное слово: 0 — Visibility, 0x19 — Control enable; оба в одной обёртке на шаге 25.
-            var role = doc.Binary.D2(item.Offset + 0x0e + i * 8L);
-            if (role is not (0 or 0x19))
+            var role = _doc.Binary.D2(item.Offset + RoleWordOffset + i * LinkSize);
+            if (role is not (VisibilityRole or ControlEnableRole))
             {
-                doc.Warnings.Add(new FwxFormatException(table.Name, item.Offset,
+                _doc.Warnings.Add(new FwxFormatException(table.Name, item.Offset,
                     $"запись {item.Index + 1}: назначение ссылки условия 0x{role:X} не разобрано").Message);
                 continue;
             }
-            var condition = FieldConditionReader.Read(doc, links[i],
-                role == 0x19 ? FieldConditionKind.ControlEnable : FieldConditionKind.Visibility, item.Offset + 0x08 + i * 8L);
+            var condition = FieldConditionReader.Read(_doc, links[i],
+                role == ControlEnableRole ? FieldConditionKind.ControlEnable : FieldConditionKind.Visibility,
+                item.Offset + ReferencesOffset + i * LinkSize);
             foreach (var element in objects)
             {
-                settings[element].Conditions.Add(condition);
+                AddSetting(_conditions, element, condition);
             }
         }
+    }
+
+    /// <summary>Вернуть таблицу обёртки анимаций (<c>VIEW_DARK</c> или <c>VIEW_MOVE</c>) по её Id.</summary>
+    /// <returns>Запись TOC обёртки либо <c>null</c> для прочих таблиц.</returns>
+    private TocEntry? WrapperTable(int tableId)
+    {
+        if (tableId == _darkTable?.Id)
+        {
+            return _darkTable;
+        }
+        return tableId == _moveTable?.Id ? _moveTable : null;
+    }
+
+    /// <summary>Лениво добавить настройку анимации в список объекта.</summary>
+    private static void AddSetting<T>(Dictionary<VarReference, List<T>> map, VarReference element, T value)
+    {
+        if (!map.TryGetValue(element, out var list))
+        {
+            list = [];
+            map[element] = list;
+        }
+        list.Add(value);
     }
 }

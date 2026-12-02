@@ -6,7 +6,8 @@
 `Parsing/Panel/Functions/FunctionReader.cs`, имена берёт из словаря
 `Parsing/Panel/Functions/SystemFunctions.json`. На функции ссылаются списки
 событий [экрана](таблица-func-list.md),
-[I/O field](поле-ввода-вывода.md#события) и [Button](события-кнопок.md).
+[I/O field](поле-ввода-вывода.md#события), [Button](события-кнопок.md) и
+[Symbolic I/O field](события-символического-поля.md).
 
 Статусы — как в [таблица-datalink-readwr.md](таблица-datalink-readwr.md).
 Проверено на 148 функциях копий `data/real/steps-events/` 20–22 (Project1,
@@ -42,7 +43,7 @@ SimulateTag); остальные ссылки — параметры вида 01
 | `ADAPTLOOPBREAKE` (u32 0, R = 1, ссылка на `VAR`) | тег; элемент один на тег, общий для функций | установлено: внутренние теги, теги ПЛК с символьным доступом (`Bool_I0_0`), с абсолютным адресом (`Bool_I1_5`), член DB (`xxxx_2.Element_1`, копия 24) |
 | `VAR` прямо | тег (ShiftAndMask, Encode, LookupText) | установлено |
 | `LIMIT`, элемент с именем `тег~N` | тег: первая ссылка элемента → `ADAPTLOOPBREAKE` → `VAR` (SetTag A603A0097, `Diag_SelectIn~20`) | установлено (сверено с TIA через Openness, 7 экранов A603A0097) |
-| `RECVAR` | вторая сырая ссылка LogTag. Для Button подтверждён элемент с u32 1 и единственной ссылкой на `VAR` | установлено для проверенной раскладки Button. В общем разборе сохраняется ссылка вида `RECVAR 4` |
+| `RECVAR` | вторая сырая ссылка LogTag; при подтверждённой раскладке (u32 1 и единственная ссылка на `VAR`) общий разбор восстанавливает имя тега | установлено на `Button` и `steps-events/21_project_objects`. При другой раскладке сохраняется ссылка вида `RECVAR 4` |
 | Id 0 (нет в TOC) | второй тег GetDataRecordName (в TIA — `WString`) | не установлено, окно — `?` |
 
 ## VARIANT (10)
@@ -141,11 +142,12 @@ PLCCodeView в `FUNC_COMMAND`: 1 Symbols, 2 PreviousNetwork, 3 NextNetwork,
   ActivateScreenByNumber продолжает показывать имя тега, без подстановки
   конкретного экрана.
 
-## Системные вызовы Button
+## Дополнительные системные вызовы (`ButtonFunctionCalls`)
 
-Общий разбор функций и порядок параметров используются повторно.
-Для Button `ButtonFunctionCalls` добавляет следующие разобранные пары
-и учитывает подтверждённые варианты представления.
+Общий разбор `FunctionReader` применяет `ScreenFunctionCalls` и `ButtonFunctionCalls`
+для всех событий (экранов, I/O field, Button и Symbolic I/O field).
+`ButtonFunctionCalls` добавляет следующие разобранные пары
+и учитывает подтверждённые варианты представления (часть подтверждена также на Symbolic I/O field: `SetPLCMode`, `GetPLCMode`, `SetPLCDateTime`, `ChangeConnectionEIP`, `NotifyUserAction`, `PLCCodeViewActualOrTriggerValues`, `PLCCodeViewSupervisionOrFBCall`):
 
 | Таблица, подкод | Функция | Параметры в окне |
 | --- | --- | --- |

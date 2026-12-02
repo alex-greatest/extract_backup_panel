@@ -31,6 +31,10 @@ public sealed class ScreenEventTexts
         ObjectEventKind.Activate, ObjectEventKind.Deactivate, ObjectEventKind.Change
     ];
 
+    /// <summary>Порядок событий Symbolic I/O field на вкладке Events в TIA.</summary>
+    private static readonly ObjectEventKind[] SymbolicFieldKinds =
+        [ObjectEventKind.Activate, ObjectEventKind.Deactivate, ObjectEventKind.Change, ObjectEventKind.OnFinishInput];
+
     /// <summary>Имя объекта проекта по виду (VARIANT тип 0x12; таблицы объектов не разобраны, имён нет).</summary>
     private static readonly Dictionary<long, string> ProjectObjectNames = new()
     {
@@ -79,12 +83,22 @@ public sealed class ScreenEventTexts
     public IReadOnlyList<ScreenEventView> Of(ButtonGeneral button, int screenIndex) =>
         ObjectViews(ButtonKinds, button.Events, button.DirectKeys?[screenIndex]);
 
+    /// <summary>События Symbolic I/O field в порядке и подписях TIA (Activate, Deactivate, Change, Input finished).</summary>
+    /// <returns>Четыре события символического поля.</returns>
+    public IReadOnlyList<ScreenEventView> Of(SymbolicFieldGeneral field) =>
+        ObjectViews(SymbolicFieldKinds, field.Events,
+            title: kind => kind == ObjectEventKind.OnFinishInput ? "Input finished" : kind.ToString());
+
     /// <summary>Подготовить события заданного объекта для вкладки Events.</summary>
     /// <returns>События с функциями в порядке <paramref name="kinds"/>.</returns>
     private IReadOnlyList<ScreenEventView> ObjectViews(
-        ObjectEventKind[] kinds, IReadOnlyList<ObjectEvent>? events, IEnumerable<FunctionCall>? directKeys = null) =>
+        ObjectEventKind[] kinds,
+        IReadOnlyList<ObjectEvent>? events,
+        IEnumerable<FunctionCall>? directKeys = null,
+        Func<ObjectEventKind, string>? title = null) =>
         [.. kinds.Select(kind =>
-            View(kind.ToString(), events?.FirstOrDefault(e => e.Kind == kind) is { } found ? found.Functions : [],
+            View(title?.Invoke(kind) ?? kind.ToString(),
+                events?.FirstOrDefault(e => e.Kind == kind) is { } found ? found.Functions : [],
                 kind == ObjectEventKind.Press ? directKeys : null))];
 
     /// <summary>Одно событие экрана.</summary>

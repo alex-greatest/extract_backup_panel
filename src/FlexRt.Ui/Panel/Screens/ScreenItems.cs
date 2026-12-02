@@ -46,7 +46,7 @@ public static class ScreenItems
         var buttonImages = new ButtonImages(doc);
         var symbolicFields = doc.SymbolicFields.ToDictionary(field => field.Element);
         var strings = LanguageStrings.Of(doc);
-        var objectEvents = ObjectEvents(doc.ScreenObjects, fields, buttons, events);
+        var objectEvents = ObjectEvents(doc.ScreenObjects, fields, buttons, symbolicFields, events);
         return
         [
             .. screens.Zip(table.Rows, (s, row) => new ScreenItem(
@@ -66,26 +66,70 @@ public static class ScreenItems
                 buttonTexts,
                 buttonImages,
                 symbolicFields,
+                doc.ObjectAnimations,
                 strings))
         ];
     }
 
     /// <summary>
-    /// События поля общие для всех его вхождений, у кнопки учитывается экран вхождения. Если элемент есть у поля
-    /// и кнопки, в инспектор передаются события кнопки. Повторные вхождения элемента на одном экране используют один список.
+    /// События I/O field и Symbolic I/O field общие для всех их вхождений, у кнопки учитывается экран вхождения
+    /// (при отсутствии аппаратных клавиш список переиспользуется между экранами). Повторные вхождения элемента на одном
+    /// экране используют один список.
     /// </summary>
     /// <returns>События для инспектора по номеру экрана и элементу объекта.</returns>
     private static Dictionary<(int ScreenIndex, VarReference Element), IReadOnlyList<ScreenEventView>> ObjectEvents(
         IReadOnlyList<ScreenObject> objects,
         Dictionary<VarReference, IoField> fields,
         Dictionary<VarReference, ButtonGeneral> buttons,
+        Dictionary<VarReference, SymbolicFieldGeneral> symbolicFields,
         ScreenEventTexts events)
     {
         var fieldEvents = fields.ToDictionary(field => field.Key, field => events.Of(field.Value));
-        return objects.Where(item => fieldEvents.ContainsKey(item.Element) || buttons.ContainsKey(item.Element))
-            .DistinctBy(item => (item.ScreenIndex, item.Element))
-            .ToDictionary(item => (item.ScreenIndex, item.Element), item => buttons.TryGetValue(item.Element, out var button)
-                ? events.Of(button, item.ScreenIndex) : fieldEvents[item.Element]);
+        var symbolicEvents = symbolicFields.ToDictionary(field => field.Key, field => events.Of(field.Value));
+        var sharedButtonEvents = new Dictionary<VarReference, IReadOnlyList<ScreenEventView>>();
+        var result = new Dictionary<(int ScreenIndex, VarReference Element), IReadOnlyList<ScreenEventView>>();
+        foreach (var item in objects)
+        {
+            var key = (item.ScreenIndex, item.Element);
+            if (result.ContainsKey(key))
+            {
+                continue;
+            }
+            if (buttons.TryGetValue(item.Element, out var button))
+            {
+                result[key] = ButtonEvents(button, item.ScreenIndex, events, sharedButtonEvents);
+            }
+            else if (fieldEvents.TryGetValue(item.Element, out var ioEvents))
+            {
+                result[key] = ioEvents;
+            }
+            else if (symbolicEvents.TryGetValue(item.Element, out var symEvents))
+            {
+                result[key] = symEvents;
+            }
+        }
+        return result;
+    }
+
+    /// <summary>Собрать события кнопки; без аппаратных клавиш кешировать общий список для всех экранов.</summary>
+    /// <returns>События кнопки на экране <paramref name="screenIndex"/>.</returns>
+    private static IReadOnlyList<ScreenEventView> ButtonEvents(
+        ButtonGeneral button,
+        int screenIndex,
+        ScreenEventTexts events,
+        Dictionary<VarReference, IReadOnlyList<ScreenEventView>> shared)
+    {
+        if (button.DirectKeys is not null)
+        {
+            return events.Of(button, screenIndex);
+        }
+        if (shared.TryGetValue(button.Element, out var cached))
+        {
+            return cached;
+        }
+        cached = events.Of(button, screenIndex);
+        shared[button.Element] = cached;
+        return cached;
     }
 
     /// <summary>

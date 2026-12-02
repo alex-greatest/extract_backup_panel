@@ -17,6 +17,12 @@ public static class SymbolicFieldTexts
     /// <summary>Имя пользовательского текстового списка в pdata.fwc не сохраняется.</summary>
     public const string ListNameAbsent = "Нет в файле";
 
+    /// <summary>Вкладка Events символического поля Output: TIA его события в файл не пишет.</summary>
+    public const string OutputEventsAbsent = "У поля Output события в файл не попадают";
+
+    /// <summary>Вкладка Events символического поля Two states: TIA его события в файл не пишет.</summary>
+    public const string TwoStateEventsAbsent = "У поля Two states события в файл не попадают";
+
     /// <summary>Название режима в TIA.</summary>
     /// <returns>Имя режима или «?» для неподтверждённого кода.</returns>
     public static string Mode(SymbolicFieldMode? mode) => mode switch

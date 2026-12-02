@@ -2,7 +2,6 @@ using FlexRt.Binary;
 using FlexRt.Model.Panel;
 using FlexRt.Model.Panel.Screens;
 using FlexRt.Parsing.Panel.Functions;
-using FlexRt.Parsing.Panel.Functions.Projections;
 
 namespace FlexRt.Parsing.Panel.Screens;
 
@@ -97,7 +96,7 @@ internal static class ButtonEventReader
         try
         {
             var functions = FunctionListReader.AuthorizedFunctions(doc, table, item, link, $"запись {item.Index + 1}: {table.Name}");
-            return new ObjectEvent(kind, [.. FunctionReader.ReadCalls(doc, functions, ButtonFunctionCalls.Project)]);
+            return new ObjectEvent(kind, [.. FunctionReader.ReadCalls(doc, functions)]);
         }
         catch (FwxFormatException error)
         {

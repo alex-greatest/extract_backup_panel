@@ -1,3 +1,4 @@
+@using System.Globalization
 @using FlexRt.Model.Panel.Screens
 
 <div class="props-layout object-props">
@@ -9,25 +10,25 @@
             @NavRow(ProcessValue, ProcessValue, "link")
         }
         @NavRow(Display, Display, "tv", true)
-        @if (AnimatedAppearance is not null)
+        @if (Animations.Appearance is not null)
         {
             @NavRow(Appearance, Appearance, "palette")
         }
         @foreach (var kind in ConditionOrder)
         {
-            @for (var i = 0; i < Conditions.Count; i++)
+            @for (var i = 0; i < Animations.Conditions.Count; i++)
             {
-                var condition = Conditions[i];
+                var condition = Animations.Conditions[i];
                 if (condition.Kind == kind)
                 {
-                    @NavRow($"condition-{i}", FieldAnimationTexts.Name(condition), ConditionIcon(kind))
+                    @NavRow($"{ConditionPrefix}{i}", FieldAnimationTexts.Name(condition), ConditionIcon(kind))
                 }
             }
         }
         @NavRow(MovementGroup, MovementGroup, "open_with", true)
-        @for (var i = 0; i < Movements.Count; i++)
+        @for (var i = 0; i < Animations.Movements.Count; i++)
         {
-            @NavRow($"movement-{i}", FieldAnimationTexts.Name(Movements[i]), "open_with")
+            @NavRow($"{MovementPrefix}{i}", FieldAnimationTexts.Name(Animations.Movements[i]), "open_with")
         }
     </nav>
     <div class="props-body object-body object-animations-body">
@@ -45,15 +46,15 @@
                     <ObjectRow Name="Tag" Value="@(ProcessTag ?? "")" />
                 </PropertyGroup>
                 break;
-            case Appearance when AnimatedAppearance is { } appearance:
+            case Appearance when Animations.Appearance is { } appearance:
                 <div class="object-title">Appearance</div>
                 <AppearanceProperties Animation="appearance" />
                 break;
-            case var _ when Conditions.Where((_, i) => _selected == $"condition-{i}").FirstOrDefault() is { } condition:
+            case var _ when TrySelected(Animations.Conditions, ConditionPrefix, out var condition):
                 <div class="object-title">@FieldAnimationTexts.Name(condition)</div>
                 <FieldConditionProperties Condition="condition" />
                 break;
-            case var _ when Movements.Where((_, i) => _selected == $"movement-{i}").FirstOrDefault() is { } movement:
+            case var _ when TrySelected(Animations.Movements, MovementPrefix, out var movement):
                 <div class="object-title">@FieldAnimationTexts.Name(movement)</div>
                 <FieldMovementProperties Movement="movement" Subject="@Subject" />
                 break;
@@ -80,6 +81,12 @@
     /// <summary>Анимация цветов и мигания.</summary>
     private const string Appearance = "Appearance";
 
+    /// <summary>Префикс ключа пункта условия в навигации.</summary>
+    private const string ConditionPrefix = "condition-";
+
+    /// <summary>Префикс ключа пункта движения в навигации.</summary>
+    private const string MovementPrefix = "movement-";
+
     /// <summary>Порядок условий в Display.</summary>
     private static readonly FieldConditionKind[] ConditionOrder = [FieldConditionKind.ControlEnable, FieldConditionKind.Visibility];
 
@@ -90,17 +97,9 @@
     /// <summary>Выбранный пункт; при смене объекта инспектор пересоздаётся.</summary>
     private string _selected = Overview;
 
-    /// <summary>Анимация цветов и мигания выбранного объекта.</summary>
+    /// <summary>Прочитанные анимации выбранного объекта: Appearance, условия и движения.</summary>
     [Parameter]
-    public AppearanceAnimation? AnimatedAppearance { get; set; }
-
-    /// <summary>Прочитанные условия видимости и разрешения управления.</summary>
-    [Parameter]
-    public IReadOnlyList<FieldCondition> Conditions { get; set; } = [];
-
-    /// <summary>Прочитанные движения выбранного объекта.</summary>
-    [Parameter]
-    public IReadOnlyList<FieldMovement> Movements { get; set; } = [];
+    public ScreenObjectAnimations Animations { get; set; } = ScreenObjectAnimations.Empty;
 
     /// <summary>Тег значения или селектора; null означает отсутствие пункта Process value.</summary>
     [Parameter]
@@ -110,7 +109,7 @@
     [Parameter, EditorRequired]
     public string Subject { get; set; } = "";
 
-    /// <summary>Значение I/O field или селектор списка Button доступен в инспекторе.</summary>
+    /// <summary>Тег значения поля, символического поля или селектора списка кнопки доступен в инспекторе.</summary>
     private bool HasProcessValue => ProcessTag is not null;
 
     /// <summary>Каталог всех типов либо выбранной группы.</summary>
@@ -126,7 +125,7 @@
         @if (_selected is Overview or Display)
         {
             <PropertyGroup Title="@Display" Class="object-animation-types">
-                @OverviewRow(Appearance, "palette", AnimatedAppearance is null ? null : Appearance)
+                @OverviewRow(Appearance, "palette", Animations.Appearance is null ? null : Appearance)
                 @OverviewRow("Control enable", "touch_app", ConditionKey(FieldConditionKind.ControlEnable))
                 @OverviewRow("Visibility", "visibility", ConditionKey(FieldConditionKind.Visibility))
             </PropertyGroup>
@@ -174,22 +173,56 @@
 
     /// <summary>Ключ первого условия данного вида.</summary>
     /// <returns>Ключ пункта либо null, если условия нет.</returns>
-    private string? ConditionKey(FieldConditionKind kind) => Conditions.Select((value, index) => (value, index))
-        .Where(pair => pair.value.Kind == kind).Select(pair => $"condition-{pair.index}").FirstOrDefault();
+    private string? ConditionKey(FieldConditionKind kind)
+    {
+        for (var i = 0; i < Animations.Conditions.Count; i++)
+        {
+            if (Animations.Conditions[i].Kind == kind)
+            {
+                return $"{ConditionPrefix}{i}";
+            }
+        }
+        return null;
+    }
 
     /// <summary>Строка типа движения; соседние возможные типы открывают те же параметры.</summary>
     /// <returns>Доступная строка с отметкой о неоднозначности либо отсутствующая настройка.</returns>
     private RenderFragment MovementOverview(string prefix, string icon)
     {
         var label = $"{prefix} movement";
-        var movements = Movements.Select((movement, index) => (Name: FieldAnimationTexts.Name(movement), Index: index)).ToArray();
-        var match = movements.FirstOrDefault(item => item.Name == label);
-        if (match.Name is null)
+        var matchedIndex = -1;
+        var exact = false;
+        for (var i = 0; i < Animations.Movements.Count; i++)
         {
-            match = movements.FirstOrDefault(item => item.Name.Contains(prefix, StringComparison.Ordinal));
+            var name = FieldAnimationTexts.Name(Animations.Movements[i]);
+            if (name == label)
+            {
+                matchedIndex = i;
+                exact = true;
+                break;
+            }
+            if (matchedIndex < 0 && name.Contains(prefix, StringComparison.Ordinal))
+            {
+                matchedIndex = i;
+            }
         }
-        return OverviewRow(label, icon, match.Name is null ? null : $"movement-{match.Index}",
-            match.Name is not null && match.Name != label ? "Тип не различается" : null);
+        return OverviewRow(label, icon, matchedIndex < 0 ? null : $"{MovementPrefix}{matchedIndex}",
+            matchedIndex >= 0 && !exact ? "Тип не различается" : null);
+    }
+
+    /// <summary>Найти выбранный элемент условия или движения по префиксу ключа без выделения строк.</summary>
+    /// <returns><c>true</c>, если выбранный ключ соответствует элементу списка.</returns>
+    private bool TrySelected<T>(IReadOnlyList<T> items, string prefix, out T item)
+    {
+        if (_selected.StartsWith(prefix, StringComparison.Ordinal)
+            && int.TryParse(_selected.AsSpan(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var index)
+            && (uint)index < (uint)items.Count)
+        {
+            item = items[index];
+            return true;
+        }
+        item = default!;
+        return false;
     }
 
     /// <summary>Значок условия в дереве.</summary>

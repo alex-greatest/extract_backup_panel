@@ -19,12 +19,11 @@
                               Section="@Section" SectionChanged="SectionChanged" />
         </RadzenTabsItem>
         <RadzenTabsItem Text="Animations">
-            @if (field is not null || button is not null)
+            @if (Item.ObjectAnimations.TryGetValue(Object.Element, out var animations))
             {
-                <ObjectAnimations AnimatedAppearance="@(field?.Appearance ?? button?.AnimatedAppearance)"
-                                  Conditions="@(field?.Conditions ?? button?.Conditions ?? [])"
-                                  Movements="@(field?.Movements ?? button?.Movements ?? [])"
-                                  ProcessTag="@AnimationTag(field, button)" Subject="@(field is null ? "кнопки" : "поля")" />
+                <ObjectAnimations Animations="animations"
+                                  ProcessTag="@AnimationTag(field, button, symbolicField)"
+                                  Subject="@(button is not null ? "кнопки" : "поля")" />
             }
             else
             {
@@ -37,9 +36,9 @@
             {
                 <div class="muted">Не разобрано</div>
             }
-            else if (field is { Mode: IoFieldMode.Output })
+            else if (EventsAbsentText(field, symbolicField) is { } absentText)
             {
-                <div class="muted">@IoFieldTexts.OutputEventsAbsent</div>
+                <div class="muted">@absentText</div>
             }
             else
             {
@@ -92,13 +91,28 @@
     [Parameter]
     public EventCallback<string> SectionChanged { get; set; }
 
-    /// <summary>Взять тег значения поля или прочитанный селектор списка кнопки.</summary>
-    /// <returns>Отображаемый тег; <c>null</c>, если связь кнопки отсутствует.</returns>
-    private string? AnimationTag(IoField? field, ButtonGeneral? button)
+    /// <summary>Текст отсутствия событий в FWC для режимов только вывода I/O field и Symbolic I/O field.</summary>
+    /// <returns>Текст заглушки или <c>null</c>, если события доступны.</returns>
+    private static string? EventsAbsentText(IoField? field, SymbolicFieldGeneral? symbolicField) =>
+        field is { Mode: IoFieldMode.Output } ? IoFieldTexts.OutputEventsAbsent
+        : symbolicField?.Mode switch
+        {
+            SymbolicFieldMode.Output => SymbolicFieldTexts.OutputEventsAbsent,
+            SymbolicFieldMode.TwoState => SymbolicFieldTexts.TwoStateEventsAbsent,
+            _ => null
+        };
+
+    /// <summary>Взять тег значения поля, символического поля или прочитанный селектор списка кнопки.</summary>
+    /// <returns>Отображаемый тег; <c>null</c>, если связь отсутствует.</returns>
+    private string? AnimationTag(IoField? field, ButtonGeneral? button, SymbolicFieldGeneral? symbolicField)
     {
         if (field is not null)
         {
             return field.Tag ?? (field.TagVia is { } via ? $"? ({via})" : "");
+        }
+        if (symbolicField is not null)
+        {
+            return symbolicField.Tag ?? (symbolicField.TagUnread ? "?" : null);
         }
         return button is { Mode: ButtonMode.TextList or ButtonMode.GraphicList, List: not null }
             ? Item.ButtonTexts.Tag(button.List)
