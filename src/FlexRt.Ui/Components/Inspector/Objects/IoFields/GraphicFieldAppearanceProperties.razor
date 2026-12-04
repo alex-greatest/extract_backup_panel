@@ -1,0 +1,87 @@
+@using FlexRt.Model.Panel.Screens
+
+@if (Field.Appearance is not { } appearance)
+{
+    <div class="muted">Appearance не прочитана</div>
+}
+else
+{
+    var focus = appearance.Focus;
+    <div class="object-blocks">
+        <div class="object-column">
+            <PropertyGroup Title="Background">
+                <ObjectRow Name="Color" Value="@Color(appearance.Fill?.ColorRgb)" Control="ObjectRowControl.Combo" />
+                <ObjectRow Name="Fill pattern" Value="@SymbolicFieldTexts.FillPattern(appearance.Fill)" Control="ObjectRowControl.Combo" />
+                <div class="object-group-title">Graphic</div>
+                <ObjectRow Name="Transparent" Value="Missing(GraphicSettingsStored)" Checked="appearance.UseTransparentColor"
+                           Disabled="@(!GraphicSettingsStored)" />
+                <ObjectRow Name="Transparent color" Value="@Color(appearance.TransparentColorRgb, GraphicSettingsStored)"
+                           Control="ObjectRowControl.Combo" Disabled="@(appearance.UseTransparentColor != true)" />
+            </PropertyGroup>
+            <PropertyGroup Title="Scroll bar">
+                <ObjectRow Name="Orientation" Value="@Orientation(appearance.ScrollBarHorizontal)" Control="ObjectRowControl.Combo"
+                           Disabled="@(!HasInput)" />
+            </PropertyGroup>
+        </div>
+        <div class="object-column">
+            <PropertyGroup Title="Focus">
+                <ObjectRow Name="Width" Value="@Number(focus?.Width, Field.Mode != GraphicFieldMode.Output)"
+                           Control="ObjectRowControl.Spin" Disabled="@(!HasInput)" />
+                <ObjectRow Name="Color" Value="@Color(focus?.ColorRgb, Field.Mode != GraphicFieldMode.Output)"
+                           Control="ObjectRowControl.Combo" Disabled="@(!HasInput)" />
+            </PropertyGroup>
+            <PropertyGroup Title="Border">
+                <ObjectRow Name="Width" Value="@Number(appearance.BorderWidth, IsState)"
+                           Control="ObjectRowControl.Spin" Disabled="@(!IsState)" />
+                <ObjectRow Name="Style" Value="@BorderStyleText(appearance.Border3D)" Control="ObjectRowControl.Combo" />
+                <ObjectRow Name="Color" Value="@Color(appearance.BorderColorRgb, Field.Mode != GraphicFieldMode.Output)"
+                           Control="ObjectRowControl.Combo" Disabled="@(Field.Mode == GraphicFieldMode.Output)" />
+            </PropertyGroup>
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>Прочитанное графическое поле и его режим.</summary>
+    [Parameter, EditorRequired]
+    public GraphicFieldGeneral Field { get; set; } = null!;
+
+    /// <summary>У поля есть режим графических состояний.</summary>
+    private bool IsState => Field.Mode == GraphicFieldMode.TwoState;
+
+    /// <summary>Поле принимает ввод списка картинок.</summary>
+    private bool HasInput => Field.Mode is GraphicFieldMode.Input or GraphicFieldMode.InputOutput;
+
+    /// <summary>Поток VIEW_OCX хранит настройки цвета прозрачности картинки.</summary>
+    private bool GraphicSettingsStored => !IsState;
+
+    /// <summary>Прочитанное число или причина отсутствия значения.</summary>
+    /// <returns>Ячейка свойства.</returns>
+    private static ReportCell Number(int? value, bool stored) => (ReportCell?)value ?? Missing(stored);
+
+    /// <summary>Цвет с образцом или причина отсутствия значения.</summary>
+    /// <returns>Ячейка свойства.</returns>
+    private static ReportCell Color(int? rgb, bool stored = true) => rgb is { } color ? RgbText.Cell(color) : Missing(stored);
+
+    /// <summary>Скомпилированный стиль рамки; неизвестный код показывает состояние чтения.</summary>
+    /// <returns>Название стиля или отметка об ошибке чтения.</returns>
+    private static string BorderStyleText(bool? threeDimensional) => threeDimensional switch
+    {
+        true => "3D",
+        false => "Solid",
+        null => Missing(true)
+    };
+
+    /// <summary>Направление прокрутки, сохранённое в поле с вводом.</summary>
+    /// <returns>Название направления или причина отсутствия значения.</returns>
+    private string Orientation(bool? horizontal) => horizontal switch
+    {
+        true => "Horizontal",
+        false => "Vertical",
+        null => Missing(HasInput)
+    };
+
+    /// <summary>Состояние чтения отсутствующего значения.</summary>
+    /// <returns>Подпись свойства.</returns>
+    private static string Missing(bool stored) => stored ? "не прочитано" : "Нет в файле";
+}

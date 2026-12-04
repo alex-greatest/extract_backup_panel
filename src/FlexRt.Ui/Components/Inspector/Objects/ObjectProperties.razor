@@ -42,6 +42,9 @@
             case Appearance when SymbolicField is { } symbolicField:
                 <SymbolicFieldAppearanceProperties Field="symbolicField" />
                 break;
+            case Appearance when GraphicField is { } graphicField:
+                <GraphicFieldAppearanceProperties Field="graphicField" />
+                break;
             case Appearance when Button is { } button:
                 <ButtonAppearanceProperties Button="button" />
                 break;
@@ -67,6 +70,14 @@
                 break;
             case Limits when Field is not null || SymbolicField is not null:
                 <LimitProperties Limits="Field?.Limits ?? SymbolicField?.Limits" />
+                break;
+            case Limits when GraphicField is { } graphicField:
+                <LimitProperties Limits="graphicField.Limits" MissingColors="@NotInFile" />
+                break;
+            case Security when GraphicField is { } graphicField:
+                <SecurityProperties Authorization="graphicField.Authorization" AuthorizationRead="graphicField.AuthorizationRead"
+                                    AllowOperatorControl="graphicField.AllowOperatorControl" Dialog="true"
+                                    Disabled="@(graphicField.Mode is GraphicFieldMode.Output or GraphicFieldMode.TwoState)" />
                 break;
             case Security when Field is not null || SymbolicField is not null || IsButton:
                 <SecurityProperties Authorization="Field?.Authorization ?? SymbolicField?.Authorization ?? Button?.Authorization"
@@ -99,6 +110,10 @@
                 <FlashingProperties Standard="Field?.Flashing ?? SymbolicField?.Flashing ?? Button?.Flashing"
                                     FlashOnLimit="Field?.FlashOnLimit ?? SymbolicField?.FlashOnLimit" />
                 break;
+            case Flashing when GraphicField is { } graphicField:
+                <FlashingProperties Standard="graphicField.Flashing" FlashOnLimit="graphicField.FlashOnLimit"
+                                    Disabled="@(graphicField.Mode == GraphicFieldMode.TwoState)" />
+                break;
             case StylesDesigns when Field is not null || SymbolicField is not null || IsButton:
                 <StylesDesignsProperties />
                 break;
@@ -107,9 +122,10 @@
                     <ObjectRow Name="Tab order" Value="@((ReportCell?)f.TabOrder ?? NotInFile)" />
                 </MiscellaneousProperties>
                 break;
-            case Miscellaneous when IsButton || SymbolicField is not null:
+            case Miscellaneous when IsButton || SymbolicField is not null || GraphicField is not null:
                 <MiscellaneousProperties ObjectName="@Object.Name" Tooltip="@Tooltip">
-                    <ObjectRow Name="Layer" Value="@NotInFile" Disabled="true" />
+                    <ObjectRow Name="Layer" Value="@NotInFile" Disabled="true"
+                               Control="@(GraphicField is null ? ObjectRowControl.Text : ObjectRowControl.Combo)" />
                 </MiscellaneousProperties>
                 break;
             case TextFormat when Button is { } button:

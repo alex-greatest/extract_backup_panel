@@ -73,7 +73,7 @@ internal static class GraphicFieldGeneralParser
         }
     }
 
-    /// <summary>Распознать объект по таблице и коду вида, затем прочитать General и Layout.</summary>
+    /// <summary>Распознать графическое поле и прочитать его свойства.</summary>
     /// <returns>Свойства графического поля или null для другого объекта.</returns>
     /// <exception cref="FwxFormatException">Элемент объекта повреждён.</exception>
     private static GraphicFieldGeneral? Read(FwxDocument doc, ScreenObject obj)
@@ -102,15 +102,22 @@ internal static class GraphicFieldGeneralParser
         var knownStream = HasKnownStream(binary, item, body, fieldMode);
         var field = new GraphicFieldGeneral(obj.Element, fieldMode)
         {
+            Appearance = knownStream ? GraphicFieldAppearanceReader.Read(doc, table, item, body, fieldMode) : null,
             StretchPicture = knownStream ? GraphicFieldLayoutReader.ReadStretch(doc, table, item, body, fieldMode) : null
         };
         var links = NamedElement.TryReferences(binary, item) ?? [];
+        var owner = $"объект {obj.Name}";
+        field = GraphicFieldRuntimeReader.Read(doc, item, body, links, field, owner);
+        if (fieldMode is GraphicFieldMode.Input or GraphicFieldMode.InputOutput)
+        {
+            field = field with { Events = IoFieldEventReader.Read(doc, table, item, body, links, owner) };
+        }
         return fieldMode == GraphicFieldMode.TwoState
             ? GraphicFieldStateReader.Read(doc, item, body, links, field, kind == GraphicStateKind)
             : ReadList(doc, item, body, links, field, fieldMode == GraphicFieldMode.Output ? OutputListRole : InputListRole);
     }
 
-    /// <summary>Проверить версию потока перед чтением Layout.</summary>
+    /// <summary>Проверить версию потока перед чтением Appearance и Layout.</summary>
     /// <returns>Подтверждена ли раскладка потока для данного режима.</returns>
     private static bool HasKnownStream(FwxBinary binary, TableItem item, long body, GraphicFieldMode mode)
     {

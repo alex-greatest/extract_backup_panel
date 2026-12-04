@@ -2,22 +2,22 @@
     <table aria-label="Тексты поля" aria-readonly="true">
         <thead>
             <tr>
-                @foreach (var text in Texts)
+                @foreach (var language in Languages)
                 {
-                    <th scope="col">@LanguageText.Format(text.Language)</th>
+                    <th scope="col">@LanguageText.Format(language)</th>
                 }
                 <th scope="col">Reference</th>
             </tr>
         </thead>
         <tbody>
-            @if (Texts.Any(text => text.Text.Length > 0))
+            @foreach (var row in Rows)
             {
                 <tr>
-                    @foreach (var text in Texts)
+                    @foreach (var value in row.Values)
                     {
-                        <td>@text.Text</td>
+                        <td>@value</td>
                     }
-                    <td>@(ObjectName + "\\Tooltip")</td>
+                    <td>@row.Reference</td>
                 </tr>
             }
         </tbody>
@@ -25,11 +25,11 @@
 </div>
 
 @code {
-    /// <summary>Подсказка поля на всех языках Runtime, в порядке STRINGSTORE и как есть.</summary>
+    /// <summary>Языки Runtime панели в порядке STRINGSTORE.</summary>
     [Parameter, EditorRequired]
-    public IReadOnlyList<(int Language, string Text)> Texts { get; set; } = [];
+    public IReadOnlyList<int> Languages { get; set; } = [];
 
-    /// <summary>Имя выбранного объекта для Reference: имя объекта и Tooltip через обратную косую черту.</summary>
+    /// <summary>Непустые строки текстов объекта: ссылка Reference и значения по языкам.</summary>
     [Parameter, EditorRequired]
-    public string ObjectName { get; set; } = "";
+    public IReadOnlyList<ObjectTextRow> Rows { get; set; } = [];
 }

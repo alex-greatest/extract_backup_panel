@@ -47,7 +47,7 @@ public static class ScreenItems
         var symbolicFields = doc.SymbolicFields.ToDictionary(field => field.Element);
         var graphicFields = doc.GraphicFields.ToDictionary(field => field.Element);
         var strings = LanguageStrings.Of(doc);
-        var objectEvents = ObjectEvents(doc.ScreenObjects, fields, buttons, symbolicFields, events);
+        var objectEvents = ObjectEvents(doc.ScreenObjects, fields, buttons, symbolicFields, graphicFields, events);
         return
         [
             .. screens.Zip(table.Rows, (s, row) => new ScreenItem(
@@ -74,7 +74,7 @@ public static class ScreenItems
     }
 
     /// <summary>
-    /// События I/O field и Symbolic I/O field общие для всех их вхождений, у кнопки учитывается экран вхождения
+    /// События полей общие для всех их вхождений, у кнопки учитывается экран вхождения
     /// (при отсутствии аппаратных клавиш список переиспользуется между экранами). Повторные вхождения элемента на одном
     /// экране используют один список.
     /// </summary>
@@ -84,10 +84,18 @@ public static class ScreenItems
         Dictionary<VarReference, IoField> fields,
         Dictionary<VarReference, ButtonGeneral> buttons,
         Dictionary<VarReference, SymbolicFieldGeneral> symbolicFields,
+        Dictionary<VarReference, GraphicFieldGeneral> graphicFields,
         ScreenEventTexts events)
     {
         var fieldEvents = fields.ToDictionary(field => field.Key, field => events.Of(field.Value));
-        var symbolicEvents = symbolicFields.ToDictionary(field => field.Key, field => events.Of(field.Value));
+        foreach (var field in symbolicFields)
+        {
+            fieldEvents.TryAdd(field.Key, events.Of(field.Value));
+        }
+        foreach (var field in graphicFields.Values.Where(field => field.Events is not null))
+        {
+            fieldEvents.TryAdd(field.Element, events.Of(field));
+        }
         var sharedButtonEvents = new Dictionary<VarReference, IReadOnlyList<ScreenEventView>>();
         var result = new Dictionary<(int ScreenIndex, VarReference Element), IReadOnlyList<ScreenEventView>>();
         foreach (var item in objects)
@@ -101,13 +109,9 @@ public static class ScreenItems
             {
                 result[key] = ButtonEvents(button, item.ScreenIndex, events, sharedButtonEvents);
             }
-            else if (fieldEvents.TryGetValue(item.Element, out var ioEvents))
+            else if (fieldEvents.TryGetValue(item.Element, out var sharedFieldEvents))
             {
-                result[key] = ioEvents;
-            }
-            else if (symbolicEvents.TryGetValue(item.Element, out var symEvents))
-            {
-                result[key] = symEvents;
+                result[key] = sharedFieldEvents;
             }
         }
         return result;

@@ -29,7 +29,7 @@ namespace FlexRt.Ui.Panel.Screens;
 /// экраны): объект с полем рисуется как поле, остальные — рамкой.
 /// </param>
 /// <param name="Tooltips">Подсказки полей и кнопок панели (один набор на все экраны).</param>
-/// <param name="ObjectEvents">События полей, кнопок и символических полей по паре «экран, элемент» для вкладки Events.</param>
+/// <param name="ObjectEvents">События полей и кнопок по паре «экран, элемент» для вкладки Events.</param>
 /// <param name="Buttons">Подтверждённые свойства General кнопок по элементу объекта.</param>
 /// <param name="ButtonTexts">Тексты и картинки General кнопок открытой панели.</param>
 /// <param name="ButtonImages">Исходные картинки оформления и графических подписей кнопок.</param>

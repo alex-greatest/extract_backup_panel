@@ -78,6 +78,11 @@ public sealed class ScreenEventTexts
     /// <returns>События в порядке <see cref="ObjectEventKind"/>.</returns>
     public IReadOnlyList<ScreenEventView> Of(IoField field) => ObjectViews(FieldKinds, field.Events);
 
+    /// <summary>События графического поля с вводом в порядке вкладки Events.</summary>
+    /// <returns>Activate, Deactivate и Input finished; в режимах без событий — пусто.</returns>
+    public IReadOnlyList<ScreenEventView> Of(GraphicFieldGeneral field) =>
+        field.Events is null ? [] : ObjectViews(FieldKinds, field.Events, title: FieldEventTitle);
+
     /// <summary>События Button в порядке TIA, в том числе события без назначений.</summary>
     /// <returns>Шесть событий кнопки.</returns>
     public IReadOnlyList<ScreenEventView> Of(ButtonGeneral button, int screenIndex) =>
@@ -86,8 +91,12 @@ public sealed class ScreenEventTexts
     /// <summary>События Symbolic I/O field в порядке и подписях TIA (Activate, Deactivate, Change, Input finished).</summary>
     /// <returns>Четыре события символического поля.</returns>
     public IReadOnlyList<ScreenEventView> Of(SymbolicFieldGeneral field) =>
-        ObjectViews(SymbolicFieldKinds, field.Events,
-            title: kind => kind == ObjectEventKind.OnFinishInput ? "Input finished" : kind.ToString());
+        ObjectViews(SymbolicFieldKinds, field.Events, title: FieldEventTitle);
+
+    /// <summary>Подпись события поля на вкладке Events.</summary>
+    /// <returns>Имя события как в TIA.</returns>
+    private static string FieldEventTitle(ObjectEventKind kind) =>
+        kind == ObjectEventKind.OnFinishInput ? "Input finished" : kind.ToString();
 
     /// <summary>Подготовить события заданного объекта для вкладки Events.</summary>
     /// <returns>События с функциями в порядке <paramref name="kinds"/>.</returns>

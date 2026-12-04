@@ -4,7 +4,7 @@
     var flashOnLimit = FlashOnLimit is { } limit ? IoFieldTexts.FlashOnLimitChecked(limit) : null;
 }
 <PropertyGroup Title="Settings" Class="wide">
-    <ObjectRow Name="Type" Value="@FlashingText()" Control="ObjectRowControl.Combo" Disabled="@(flashOnLimit == true)" />
+    <ObjectRow Name="Type" Value="@FlashingText()" Control="ObjectRowControl.Combo" Disabled="@(Disabled || flashOnLimit == true)" />
     @if (FlashOnLimit is { } value)
     {
         <ObjectRow Name="Flash on limit violation" Value="@IoFieldTexts.FlashOnLimit(value)" Checked="flashOnLimit" />
@@ -19,6 +19,10 @@
     /// <summary>Состояние Flash on limit violation; у объектов без пределов — null.</summary>
     [Parameter]
     public LimitFlashing? FlashOnLimit { get; set; }
+
+    /// <summary>Выбор Type недоступен в режиме объекта.</summary>
+    [Parameter]
+    public bool Disabled { get; set; }
 
     /// <summary>Название режима мигания.</summary>
     /// <returns>Standard, Disabled или пояснение об отсутствии значения.</returns>

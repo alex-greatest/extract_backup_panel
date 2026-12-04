@@ -102,6 +102,9 @@ public static class StepCopies
     /// <summary>Graphic I/O field, Layout: координаты, размеры и варианты Fit to size (TIA V21, TP700).</summary>
     public const string GraphicLayout = "data/real/steps-graphic-layout/results";
 
+    /// <summary>Шаговые компиляции свойств Runtime и событий Graphic I/O field (TIA V21, TP700).</summary>
+    public const string GraphicProperties = "data/real/steps-graphic-properties/retry";
+
     /// <summary>Папка шаговых копий; её нет — провал теста с сообщением, что копии вне git.</summary>
     /// <param name="folder">Папка копий относительно корня репозитория.</param>
     /// <returns>Абсолютный путь к папке.</returns>

@@ -1,8 +1,9 @@
 <PropertyGroup Title="Runtime security" Class="wide">
-    <ObjectRow Name="Authorization" Value="@AuthorizationText()" />
+    <ObjectRow Name="Authorization" Value="@AuthorizationText()" Disabled="Disabled"
+               Control="@(Dialog ? ObjectRowControl.Dialog : ObjectRowControl.Text)" />
 </PropertyGroup>
 <PropertyGroup Title="Operator control" Class="wide operator-control">
-    <ObjectRow Name="Allow operator control" Value="@OperatorControlText()" Checked="AllowOperatorControl" />
+    <ObjectRow Name="Allow operator control" Value="@OperatorControlText()" Checked="AllowOperatorControl" Disabled="Disabled" />
 </PropertyGroup>
 
 @code {
@@ -20,6 +21,14 @@
     /// <summary>Разрешено ли управление оператору; неизвестно — null.</summary>
     [Parameter]
     public bool? AllowOperatorControl { get; set; }
+
+    /// <summary>Настройки Security недоступны в режиме объекта.</summary>
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    /// <summary>Показать кнопку выбора права, как у графического поля в TIA.</summary>
+    [Parameter]
+    public bool Dialog { get; set; }
 
     /// <summary>Название права доступа или пояснение, если значение не прочитано.</summary>
     /// <returns>Имя права, пустая строка или «Не прочитано».</returns>

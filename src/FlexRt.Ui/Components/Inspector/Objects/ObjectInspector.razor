@@ -23,7 +23,7 @@
             @if (Item.ObjectAnimations.TryGetValue(Object.Element, out var animations))
             {
                 <ObjectAnimations Animations="animations"
-                                  ProcessTag="@AnimationTag(field, button, symbolicField)"
+                                  ProcessTag="@AnimationTag(field, button, symbolicField, graphicField)"
                                   Subject="@(button is not null ? "кнопки" : "поля")" />
             }
             else
@@ -33,13 +33,13 @@
         </RadzenTabsItem>
         <RadzenTabsItem Text="Events">
             @{ var events = Item.ObjectEvents.GetValueOrDefault((Object.ScreenIndex, Object.Element)); }
-            @if (events is null)
-            {
-                <div class="muted">Не разобрано</div>
-            }
-            else if (EventsAbsentText(field, symbolicField) is { } absentText)
+            @if (EventsAbsentText(field, symbolicField, graphicField) is { } absentText)
             {
                 <div class="muted">@absentText</div>
+            }
+            else if (events is null)
+            {
+                <div class="muted">Не разобрано</div>
             }
             else
             {
@@ -47,9 +47,9 @@
             }
         </RadzenTabsItem>
         <RadzenTabsItem Text="Texts">
-            @if (field is not null)
+            @if (TextRows(field, graphicField) is { } textRows)
             {
-                <IoFieldTextTable Texts="@Item.Tooltips.Texts(field.Element)" ObjectName="@Object.Name" />
+                <IoFieldTextTable Languages="@Item.Strings.Languages" Rows="textRows" />
             }
             else
             {
@@ -92,20 +92,31 @@
     [Parameter]
     public EventCallback<string> SectionChanged { get; set; }
 
-    /// <summary>Текст отсутствия событий в FWC для режимов только вывода I/O field и Symbolic I/O field.</summary>
-    /// <returns>Текст заглушки или <c>null</c>, если события доступны.</returns>
-    private static string? EventsAbsentText(IoField? field, SymbolicFieldGeneral? symbolicField) =>
-        field is { Mode: IoFieldMode.Output } ? IoFieldTexts.OutputEventsAbsent
-        : symbolicField?.Mode switch
+    /// <summary>Строки вкладки Texts для обычного или графического поля.</summary>
+    /// <returns>Непустые строки текстов либо <c>null</c>, если вкладка для объекта не разобрана.</returns>
+    private IReadOnlyList<ObjectTextRow>? TextRows(IoField? field, GraphicFieldGeneral? graphicField)
+    {
+        if ((field?.Element ?? graphicField?.Element) is { } owner)
         {
-            SymbolicFieldMode.Output => SymbolicFieldTexts.OutputEventsAbsent,
-            SymbolicFieldMode.TwoState => SymbolicFieldTexts.TwoStateEventsAbsent,
+            return Item.Tooltips.TooltipRow(owner, Object.Name) is { } row ? [row] : [];
+        }
+        return null;
+    }
+
+    /// <summary>Пояснение для режимов поля, у которых TIA не записывает события в FWC.</summary>
+    /// <returns>Текст заглушки или <c>null</c>, если события доступны.</returns>
+    private static string? EventsAbsentText(IoField? field, SymbolicFieldGeneral? symbolicField, GraphicFieldGeneral? graphicField) =>
+        (field?.Mode, symbolicField?.Mode, graphicField?.Mode) switch
+        {
+            (IoFieldMode.Output, _, _) or (_, SymbolicFieldMode.Output, _) or (_, _, GraphicFieldMode.Output) =>
+                IoFieldTexts.OutputEventsAbsent,
+            (_, SymbolicFieldMode.TwoState, _) or (_, _, GraphicFieldMode.TwoState) => SymbolicFieldTexts.TwoStateEventsAbsent,
             _ => null
         };
 
-    /// <summary>Взять тег значения поля, символического поля или прочитанный селектор списка кнопки.</summary>
+    /// <summary>Взять тег значения поля или прочитанный селектор списка кнопки.</summary>
     /// <returns>Отображаемый тег; <c>null</c>, если связь отсутствует.</returns>
-    private string? AnimationTag(IoField? field, ButtonGeneral? button, SymbolicFieldGeneral? symbolicField)
+    private string? AnimationTag(IoField? field, ButtonGeneral? button, SymbolicFieldGeneral? symbolicField, GraphicFieldGeneral? graphicField)
     {
         if (field is not null)
         {
@@ -114,6 +125,10 @@
         if (symbolicField is not null)
         {
             return symbolicField.Tag ?? (symbolicField.TagUnread ? "?" : null);
+        }
+        if (graphicField is not null)
+        {
+            return graphicField.Tag ?? (graphicField.TagVia is { } via ? $"? ({via})" : null);
         }
         return button is { Mode: ButtonMode.TextList or ButtonMode.GraphicList, List: not null }
             ? Item.ButtonTexts.Tag(button.List)

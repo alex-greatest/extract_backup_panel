@@ -6,11 +6,12 @@ using FlexRt.Parsing.Panel.Functions;
 namespace FlexRt.Parsing.Panel.Screens;
 
 /// <summary>
-/// События I/O field (вкладка Events объекта; сверено с TIA на копиях <c>data/real/steps-iofield/</c> 82–85, Project1,
+/// События I/O field и Graphic I/O field (вкладка Events объекта; сверено с TIA на копиях <c>data/real/steps-iofield/</c> 82–85, Project1,
 /// V21, TP700 Comfort, и на поле A603A0097): ссылка поля на ADAPTDEMULTIPLE — Activate (значение 1) или Deactivate
 /// (0), функции — по ссылке элемента (FUNC_LIST или одна FUNC_*); ссылка со вторым словом <c>0x8141</c> —
 /// OnFinishInput: на функцию или FUNC_LIST, при Authorization — на SECURITY_MONITO, у которого ссылка на SECURITY_UNIT
-/// и ссылка на функцию или список.
+/// и ссылка на функцию или список. Для Graphic I/O field раскладка подтверждена в обоих режимах ввода
+/// на шаговых компиляциях TP700 Comfort с правом и без него.
 /// </summary>
 internal static class IoFieldEventReader
 {
@@ -32,7 +33,7 @@ internal static class IoFieldEventReader
     /// событие «не прочитано»; сбой одной функции — она «не прочитана», остальные читаются.
     /// </summary>
     /// <param name="doc">Документ панели.</param>
-    /// <param name="table">Таблица поля (VIEW_IN, VIEW_OUT).</param>
+    /// <param name="table">Таблица поля (VIEW_IN, VIEW_OUT или VIEW_OCX).</param>
     /// <param name="item">Элемент поля.</param>
     /// <param name="end">Смещение конца ссылок поля от начала элемента.</param>
     /// <param name="links">Ссылки поля в порядке файла.</param>
@@ -44,14 +45,16 @@ internal static class IoFieldEventReader
         for (var k = 0; k < links.Count; k++)
         {
             var link = links[k];
-            if (doc.FindTable(link.Table) is not { } target)
-            {
-                continue;
-            }
             var word = ReferenceHeader.ReadSecondWord(doc.Binary, item.Offset + end, links.Count - k);
-            var read = target.Name == DemultiplexerTable ? Demultiplexed(doc, target, link, who)
-                : word == FinishInputWord ? FinishInput(doc, table, item, link, who)
-                : null;
+            ObjectEvent? read = null;
+            if (word == FinishInputWord && link.Table != 0)
+            {
+                read = FinishInput(doc, table, item, link, who);
+            }
+            else if (doc.FindTable(link.Table) is { Name: DemultiplexerTable } target)
+            {
+                read = Demultiplexed(doc, target, link, who);
+            }
             if (read is not null)
             {
                 events.TryAdd(read.Kind, read);

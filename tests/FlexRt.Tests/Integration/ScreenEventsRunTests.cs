@@ -316,7 +316,7 @@ public sealed class ScreenEventsRunTests
 
     /// <summary>Функция одной строкой: номер, имя, параметры <c>имя=значение</c>.</summary>
     /// <returns>Строка.</returns>
-    private static string Line(FunctionView function) =>
+    internal static string Line(FunctionView function) =>
         string.Join(" ", [$"{function.Number} {function.Name}", .. function.Parameters.Select(p => $"{p.Name}={p.Value}")]);
 
     /// <summary>Номер элемента FUNC_LIST события Loaded экрана Screen_2 шага 13.</summary>

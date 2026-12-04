@@ -1,6 +1,6 @@
 @if (Checked is { } isChecked)
 {
-    <RadzenCheckBox TValue="bool" Value="@isChecked" ReadOnly="true" />
+    <RadzenCheckBox TValue="bool" Value="@isChecked" ReadOnly="true" Disabled="Disabled" />
 }
 else
 {
@@ -32,6 +32,10 @@ else
     /// <summary>Состояние флажка для свойства-флажка (Start screen); <c>null</c> — свойство показывается полем.</summary>
     [Parameter]
     public bool? Checked { get; set; }
+
+    /// <summary>Флажок недоступен в режиме объекта.</summary>
+    [Parameter]
+    public bool Disabled { get; set; }
 
     /// <summary>Текст переносится на другую строку (CR или LF).</summary>
     /// <returns><c>true</c>, если в тексте есть перенос строки.</returns>

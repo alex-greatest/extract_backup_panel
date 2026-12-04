@@ -1,14 +1,14 @@
 @using FlexRt.Model.Panel.Screens
 
-@if (Limits is null)
+@if (Limits is null && MissingColors is null)
 {
     <div class="muted">@IoFieldTexts.LimitsAbsent</div>
 }
 else
 {
     <PropertyGroup Title="Colors" Class="wide">
-        <ObjectRow Name="High limit violated" Value="@IoFieldTexts.LimitColor(Limits.AboveUpperRgb)" Control="ObjectRowControl.Combo" />
-        <ObjectRow Name="Low limit violated" Value="@IoFieldTexts.LimitColor(Limits.BelowLowerRgb)" Control="ObjectRowControl.Combo" />
+        <ObjectRow Name="High limit violated" Value="@Color(Limits?.AboveUpperRgb)" Control="ObjectRowControl.Combo" />
+        <ObjectRow Name="Low limit violated" Value="@Color(Limits?.BelowLowerRgb)" Control="ObjectRowControl.Combo" />
     </PropertyGroup>
 }
 
@@ -16,4 +16,13 @@ else
     /// <summary>Цвета Limits поля; если в файле их нет — null.</summary>
     [Parameter]
     public LimitColors? Limits { get; set; }
+
+    /// <summary>Подпись в строках цветов, когда их нет в FWC. Null — показать общее сообщение о Range.</summary>
+    [Parameter]
+    public string? MissingColors { get; set; }
+
+    /// <summary>Показать образец цвета либо состояние его чтения.</summary>
+    /// <returns>Ячейка одного цвета Limits.</returns>
+    private ReportCell Color(int? rgb) =>
+        Limits is null && MissingColors is { } missing ? missing : IoFieldTexts.LimitColor(rgb);
 }

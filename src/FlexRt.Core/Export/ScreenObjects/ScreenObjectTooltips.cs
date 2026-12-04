@@ -3,7 +3,7 @@ using FlexRt.Model.Panel;
 namespace FlexRt.Export.ScreenObjects;
 
 /// <summary>
-/// Подсказки I/O field, Symbolic I/O field и VIEW_BUTTONS на языках панели: пары INFO_HANDLER с элементом объекта.
+/// Подсказки I/O field, Symbolic I/O field, Graphic I/O field и VIEW_BUTTONS: пары INFO_HANDLER с элементом объекта.
 /// Сверено на шагах 53 для I/O field, 12 для кнопки шаблона и шагах Symbolic I/O field (Project1, V21).
 /// </summary>
 public sealed class ScreenObjectTooltips
@@ -19,12 +19,17 @@ public sealed class ScreenObjectTooltips
     {
         var owners = doc.IoFields.Select(f => f.Element)
             .Concat(doc.SymbolicFields.Select(f => f.Element))
+            .Concat(doc.GraphicFields.Select(f => f.Element))
             .Concat(doc.ScreenObjects.Where(o => o.Table == "VIEW_BUTTONS").Select(o => o.Element))
             .ToHashSet();
-        _textIndexes = doc.InfoTexts
-            .Where(t => owners.Contains(t.Owner))
-            .DistinctBy(t => t.Owner)
-            .ToDictionary(t => t.Owner, t => t.TextIndex);
+        _textIndexes = [];
+        foreach (var text in doc.InfoTexts)
+        {
+            if (owners.Contains(text.Owner))
+            {
+                _textIndexes.TryAdd(text.Owner, text.TextIndex);
+            }
+        }
         _strings = LanguageStrings.Of(doc);
     }
 
@@ -32,6 +37,13 @@ public sealed class ScreenObjectTooltips
     /// <returns>Язык и текст; пары INFO_HANDLER нет или строки на языке нет — текст пустой.</returns>
     public IReadOnlyList<(int Language, string Text)> Texts(VarReference owner) =>
         [.. _strings.Languages.Select(language => (language, Text(owner, language)))];
+
+    /// <summary>Строка Tooltip объекта для вкладки Texts на всех языках Runtime; пустая подсказка возвращает <c>null</c>.</summary>
+    /// <returns>Строка <c>ObjectName\Tooltip</c> или <c>null</c>, если подсказка пуста на всех языках.</returns>
+    public ObjectTextRow? TooltipRow(VarReference owner, string objectName) =>
+        _textIndexes.TryGetValue(owner, out var index)
+            ? ObjectTextRow.FromStringIndex($"{objectName}\\Tooltip", _strings, index)
+            : null;
 
     /// <summary>
     /// Текст подсказки объекта как есть. Язык не выбран («Все языки») или такого языка в панели нет — первый язык панели, как у

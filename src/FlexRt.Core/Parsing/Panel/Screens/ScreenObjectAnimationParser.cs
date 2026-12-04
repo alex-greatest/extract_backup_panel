@@ -6,7 +6,7 @@ using FlexRt.Parsing.Panel.Screens.Objects.Animations;
 
 namespace FlexRt.Parsing.Panel.Screens;
 
-/// <summary>Анимации прочитанных I/O field, Button и Symbolic I/O field: Appearance (ADAPTDYNATTRIBU → SYMB), условия VIEW_DARK и движения VIEW_MOVE.</summary>
+/// <summary>Анимации полей и кнопок: Appearance (ADAPTDYNATTRIBU → SYMB), условия VIEW_DARK и движения VIEW_MOVE.</summary>
 public sealed class ScreenObjectAnimationParser
 {
     /// <summary>Минимальная длина тела VIEW_DARK: 4-байтная пара объекта и 4 байта хвоста.</summary>
@@ -45,7 +45,7 @@ public sealed class ScreenObjectAnimationParser
     }
 
     /// <summary>
-    /// Прочитать анимации всех разобранных полей, кнопок и символических полей в
+    /// Прочитать анимации всех разобранных полей и кнопок в
     /// <see cref="FwxDocument.ObjectAnimations"/>. Ошибка Appearance или отдельной обёртки даёт предупреждение и не
     /// отменяет остальные анимации объекта.
     /// </summary>
@@ -53,7 +53,8 @@ public sealed class ScreenObjectAnimationParser
     {
         var targets = new HashSet<VarReference>(doc.IoFields.Select(field => field.Element)
             .Concat(doc.Buttons.Select(button => button.Element))
-            .Concat(doc.SymbolicFields.Select(field => field.Element)));
+            .Concat(doc.SymbolicFields.Select(field => field.Element))
+            .Concat(doc.GraphicFields.Select(field => field.Element)));
         if (targets.Count == 0)
         {
             return;
