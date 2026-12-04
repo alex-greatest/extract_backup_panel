@@ -11,7 +11,7 @@ else
     var picture = normal?.Picture;
     <div class="object-blocks button-layout">
         <div class="object-column">
-            <PositionAndSizeProperties Bounds="Bounds" Class="button-layout-grid" />
+            <PositionAndSizeProperties Bounds="Bounds" Class="object-layout-grid" />
             <PropertyGroup Title="Fit graphic to size">
                 <div role="radiogroup" aria-label="Fit graphic to size">
                     @PictureSizingOption("No stretching of graphic", Button.StretchPicture == false)
@@ -32,11 +32,11 @@ else
                     <span class="button-fit-note">Не определено по FWC</span>
                 </div>
             </PropertyGroup>
-            <PropertyGroup Title="Text margins" Class="button-layout-grid">
+            <PropertyGroup Title="Text margins" Class="object-layout-grid">
                 @{ var text = normal?.Text?.Margins; }
                 @Margins(text?.Left, text?.Right, text?.Top, text?.Bottom, !HasText)
             </PropertyGroup>
-            <PropertyGroup Title="Picture margins" Class="button-layout-grid">
+            <PropertyGroup Title="Picture margins" Class="object-layout-grid">
                 @{ var margins = picture?.Margins; }
                 @Margins(margins?.Left, margins?.Right, margins?.Top, margins?.Bottom, !HasPicture)
             </PropertyGroup>

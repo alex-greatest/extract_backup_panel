@@ -29,4 +29,7 @@ public sealed record GraphicFieldGeneral(VarReference Element, GraphicFieldMode 
 
     /// <summary>Картинка включённого состояния.</summary>
     public VarReference? PictureOn { get; init; }
+
+    /// <summary>Растягивание графики в Runtime. Null — значение не прочитано. FitToLargest в записи FWC отсутствует.</summary>
+    public bool? StretchPicture { get; init; }
 }

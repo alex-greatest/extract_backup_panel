@@ -607,7 +607,7 @@
     flex-basis: 320px;
 }
 
-.button-layout-grid {
+.object-layout-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 110px));
     grid-template-rows: auto repeat(2, minmax(18px, auto));
@@ -615,16 +615,16 @@
     gap: 4px 12px;
 }
 
-.button-layout-grid > .object-group-title {
+.object-layout-grid > .object-group-title {
     grid-column: 1 / -1;
     margin-bottom: 2px;
 }
 
-.button-layout-grid > .object-row {
+.object-layout-grid > .object-row {
     margin-top: 0;
 }
 
-.button-layout-grid .object-row-label {
+.object-layout-grid .object-row-label {
     width: 52px;
 }
 

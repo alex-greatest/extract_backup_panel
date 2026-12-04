@@ -86,6 +86,9 @@
                     </div>
                 </div>
                 break;
+            case Layout when GraphicField is { } graphicField:
+                <GraphicFieldLayoutProperties StretchPicture="graphicField.StretchPicture" Bounds="Object.Bounds" />
+                break;
             case Layout when Button is { } button:
                 <ButtonLayoutProperties Button="button" Bounds="Object.Bounds" />
                 break;

@@ -1,0 +1,45 @@
+@using FlexRt.Model.Panel.Screens
+@using FlexRt.Ui.Components.Inspector.Objects
+
+<div class="object-blocks">
+    <div class="object-column">
+        <PositionAndSizeProperties Bounds="Bounds" Class="object-layout-grid" />
+    </div>
+    <div class="object-column">
+        <PropertyGroup Title="Fit to size">
+            <div role="radiogroup" aria-label="Fit to size" aria-describedby="graphic-fit-status">
+                @Option("No auto-sizing", false)
+                @Option("Fit graphic to object size", true)
+                @Option("Fit object size to largest graphic", true)
+                @Option("Adjust object size to graphic", false)
+            </div>
+            <p id="graphic-fit-status" class="muted">@FitStatus</p>
+        </PropertyGroup>
+    </div>
+</div>
+
+@code {
+    /// <summary>Положение и размер графического поля в пикселях экрана.</summary>
+    [Parameter, EditorRequired]
+    public ScreenRect Bounds { get; set; }
+
+    /// <summary>Признак растягивания из FWC или null, если значение не прочитано.</summary>
+    [Parameter]
+    public bool? StretchPicture { get; set; }
+
+    /// <summary>Что установлено по сохранённому признаку растягивания.</summary>
+    private string FitStatus => StretchPicture switch
+    {
+        true => "Графика растягивается. Выделены оба варианта, совместимые с FWC.",
+        false => "Графика сохраняет исходный размер. Выделены оба варианта, совместимые с FWC.",
+        null => "Режим подгонки не прочитан."
+    };
+
+    /// <summary>Показать вариант TIA и выделить его, если он совместим с прочитанным признаком.</summary>
+    /// <returns>Строка переключателя только для чтения, без выбора одного из двух вариантов.</returns>
+    private RenderFragment Option(string label, bool stretch) =>
+        @<div class="anim-radio @(StretchPicture == stretch ? "" : "disabled")"
+              role="radio" aria-checked="false" aria-disabled="true">
+            <span class="anim-radio-box" aria-hidden="true"></span>@label
+        </div>;
+}

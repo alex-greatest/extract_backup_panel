@@ -5,7 +5,7 @@ using FlexRt.Parsing.Panel.Screens.Objects;
 
 namespace FlexRt.Parsing.Panel.Screens;
 
-/// <summary>General графических полей TP700 Comfort (шаговые FWC V21) и TP1900 Comfort (A603A0097).</summary>
+/// <summary>Свойства графических полей TP700 Comfort (шаговые FWC V21) и TP1900 Comfort (A603A0097).</summary>
 internal static class GraphicFieldGeneralParser
 {
     /// <summary>Таблица полей в режимах Input, Input/output и Output.</summary>
@@ -16,6 +16,21 @@ internal static class GraphicFieldGeneralParser
 
     /// <summary>u32 тип графического поля от конца ссылок в VIEW_STATEBUTTO.</summary>
     private const int StateKindOffset = 0x10;
+
+    /// <summary>Смещение пары u32 (длина, версия) от конца внешних ссылок у Two states.</summary>
+    private const int StateHeaderOffset = 0x14;
+
+    /// <summary>Смещение пары u32 (длина, версия) от конца внешних ссылок в остальных режимах.</summary>
+    private const int OcxHeaderOffset = 0x18;
+
+    /// <summary>Длина и версия блока FwdButtonLean у Two states.</summary>
+    private static readonly (long Size, long Version) StateHeader = (0x3d, 0x8000000a);
+
+    /// <summary>Длина и версия потока VIEW_OCX у Output.</summary>
+    private static readonly (long Size, long Version) OutputHeader = (0x1c, 0x80000008);
+
+    /// <summary>Длина и версия потока VIEW_OCX у Input и Input/output.</summary>
+    private static readonly (long Size, long Version) InputHeader = (0x2c, 0x80000009);
 
     /// <summary>Код поля в режиме только вывода.</summary>
     private const long OutputKind = 0x5e9000;
@@ -58,8 +73,8 @@ internal static class GraphicFieldGeneralParser
         }
     }
 
-    /// <summary>Распознать объект по таблице и коду вида, затем прочитать General.</summary>
-    /// <returns>General или null для другого объекта.</returns>
+    /// <summary>Распознать объект по таблице и коду вида, затем прочитать General и Layout.</summary>
+    /// <returns>Свойства графического поля или null для другого объекта.</returns>
     /// <exception cref="FwxFormatException">Элемент объекта повреждён.</exception>
     private static GraphicFieldGeneral? Read(FwxDocument doc, ScreenObject obj)
     {
@@ -80,15 +95,39 @@ internal static class GraphicFieldGeneralParser
             (false, EmptyStateKind or GraphicStateKind) => GraphicFieldMode.TwoState,
             _ => null
         };
-        if (mode is null)
+        if (mode is not { } fieldMode)
         {
             return null;
         }
-        var field = new GraphicFieldGeneral(obj.Element, mode.Value);
+        var knownStream = HasKnownStream(binary, item, body, fieldMode);
+        var field = new GraphicFieldGeneral(obj.Element, fieldMode)
+        {
+            StretchPicture = knownStream ? GraphicFieldLayoutReader.ReadStretch(doc, table, item, body, fieldMode) : null
+        };
         var links = NamedElement.TryReferences(binary, item) ?? [];
-        return mode == GraphicFieldMode.TwoState
+        return fieldMode == GraphicFieldMode.TwoState
             ? GraphicFieldStateReader.Read(doc, item, body, links, field, kind == GraphicStateKind)
-            : ReadList(doc, item, body, links, field, mode == GraphicFieldMode.Output ? OutputListRole : InputListRole);
+            : ReadList(doc, item, body, links, field, fieldMode == GraphicFieldMode.Output ? OutputListRole : InputListRole);
+    }
+
+    /// <summary>Проверить версию потока перед чтением Layout.</summary>
+    /// <returns>Подтверждена ли раскладка потока для данного режима.</returns>
+    private static bool HasKnownStream(FwxBinary binary, TableItem item, long body, GraphicFieldMode mode)
+    {
+        var offset = body + (mode == GraphicFieldMode.TwoState ? StateHeaderOffset : OcxHeaderOffset);
+        if (offset > item.Length - 8)
+        {
+            return false;
+        }
+        var position = item.Offset + offset;
+        var header = (binary.D4(position), binary.D4(position + 4));
+        return mode switch
+        {
+            GraphicFieldMode.TwoState => header == StateHeader,
+            GraphicFieldMode.Output => header == OutputHeader,
+            GraphicFieldMode.Input or GraphicFieldMode.InputOutput => header == InputHeader,
+            _ => false
+        };
     }
 
     /// <summary>Прочитать режим поля с вводом.</summary>
