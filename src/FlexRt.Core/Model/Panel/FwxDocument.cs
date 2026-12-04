@@ -76,6 +76,9 @@ public sealed class FwxDocument
 
     /// <summary>Свойства General символических полей по элементам объектов экранов.</summary>
     public List<SymbolicFieldGeneral> SymbolicFields { get; } = [];
+
+    /// <summary>General графических полей, по одному на элемент объекта.</summary>
+    public List<GraphicFieldGeneral> GraphicFields { get; } = [];
     /// <summary>Свойства General кнопок, по элементу один раз; неподтверждённые виды не включаются.</summary>
     public List<ButtonGeneral> Buttons { get; } = [];
     /// <summary>
@@ -102,6 +105,8 @@ public sealed class FwxDocument
     public List<UserGroup> UserGroups { get; } = [];
     /// <summary>Картинки из PICTURE, затем из TILED_PICTURE, в порядке каталога.</summary>
     public List<PanelPicture> Pictures { get; } = [];
+    /// <summary>Ссылки на записи PICTURE по языкам каждой записи PICTURE_DISPATC.</summary>
+    internal Dictionary<VarReference, Dictionary<int, VarReference>> PictureVariants { get; } = [];
     /// <summary>Таблицы, которые не удалось разобрать (остальное при этом читается).</summary>
     public List<string> Warnings { get; } = [];
 

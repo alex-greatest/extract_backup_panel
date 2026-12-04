@@ -34,6 +34,7 @@ namespace FlexRt.Ui.Panel.Screens;
 /// <param name="ButtonTexts">Тексты и картинки General кнопок открытой панели.</param>
 /// <param name="ButtonImages">Исходные картинки оформления и графических подписей кнопок.</param>
 /// <param name="SymbolicFields">Свойства General символических полей по элементу объекта.</param>
+/// <param name="GraphicFields">Свойства General графических полей по элементу объекта.</param>
 /// <param name="ObjectAnimations">Анимации разобранных объектов экрана по элементу объекта.</param>
 /// <param name="Strings">Строки подписей символических полей на языках панели.</param>
 public sealed record ScreenItem(
@@ -53,5 +54,6 @@ public sealed record ScreenItem(
     ButtonTexts ButtonTexts,
     ButtonImages ButtonImages,
     IReadOnlyDictionary<VarReference, SymbolicFieldGeneral> SymbolicFields,
+    IReadOnlyDictionary<VarReference, GraphicFieldGeneral> GraphicFields,
     IReadOnlyDictionary<VarReference, ScreenObjectAnimations> ObjectAnimations,
     LanguageStrings Strings);

@@ -1,5 +1,6 @@
 using FlexRt.Binary;
 using FlexRt.Model.Panel;
+using FlexRt.Parsing.Panel.Pictures;
 
 namespace FlexRt.Parsing.Panel.Screens.Buttons;
 
@@ -33,18 +34,24 @@ internal static class ButtonDataReader
     }
 
     /// <summary>Прочитать пару номер элемента / Id таблицы картинки и проверить её цель.</summary>
+    /// <param name="doc">Документ панели.</param>
+    /// <param name="offset">Абсолютное смещение ссылки.</param>
+    /// <param name="section">Таблица, содержащая ссылку.</param>
+    /// <param name="owner">Объект для сообщения об ошибке, по умолчанию кнопка.</param>
+    /// <param name="allowDispatch">Принимать ссылку на таблицу языковых вариантов.</param>
     /// <returns>Ссылка на картинку.</returns>
-    /// <exception cref="FwxFormatException">Цели нет, таблица не PICTURE или элемент вне таблицы.</exception>
-    public static VarReference Picture(FwxDocument doc, long offset, string section)
+    /// <exception cref="FwxFormatException">Цели нет, таблица не поддерживается или элемент вне таблицы.</exception>
+    public static VarReference Picture(FwxDocument doc, long offset, string section, string? owner = null, bool allowDispatch = false)
     {
         var b = doc.Binary;
         var link = new VarReference(b.D2(offset + 2), b.D2(offset));
         var table = doc.FindTable(link.Table);
-        if (table is null || table.Name != "PICTURE")
+        if (table is null || (table.Name != "PICTURE" && !(allowDispatch && table.Name == PictureDispatchParser.TableName)))
         {
-            throw new FwxFormatException(section, offset, $"ссылка картинки кнопки на таблицу Id 0x{link.Table:X} не разобрана");
+            var subject = owner is null ? "кнопки" : $"({owner})";
+            throw new FwxFormatException(section, offset, $"ссылка картинки {subject} на таблицу Id 0x{link.Table:X} не разобрана");
         }
-        ElementLink.Item(doc, table, link.Index, "кнопка");
+        ElementLink.Item(doc, table, link.Index, owner ?? "кнопка");
         return link;
     }
 

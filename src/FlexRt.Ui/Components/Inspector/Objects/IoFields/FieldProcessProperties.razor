@@ -1,0 +1,23 @@
+<PropertyGroup Title="Process">
+    <ObjectRow Name="Tag" Value="Tag" />
+    <ObjectRow Name="PLC tag" Value="PlcTag" Disabled="true" />
+    <ObjectRow Name="Address" Value="Address" Second="DataType" Disabled="true" />
+    @ChildContent
+</PropertyGroup>
+
+@code {
+    /// <summary>Имя тега HMI или отметка о непрочитанной связи.</summary>
+    [Parameter] public string Tag { get; set; } = "";
+
+    /// <summary>Ячейка PLC tag на листе «Теги».</summary>
+    [Parameter] public ReportCell PlcTag { get; set; }
+
+    /// <summary>Ячейка Address на листе «Теги».</summary>
+    [Parameter] public ReportCell Address { get; set; }
+
+    /// <summary>Тип данных в правом поле строки Address.</summary>
+    [Parameter] public ReportCell DataType { get; set; }
+
+    /// <summary>Дополнительные свойства Process, например Bit number.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -11,12 +11,6 @@ internal static class ButtonListReader
     /// <summary>Роль ссылки кнопки на список подписей.</summary>
     private const int ListRole = 0x52;
 
-    /// <summary>Ссылка: u16 id таблицы, u16 индекс, u16 роль и u16 неизвестного назначения.</summary>
-    private const int LinkSize = 8;
-
-    /// <summary>Смещение роли от начала ссылки.</summary>
-    private const int LinkRoleOffset = 4;
-
     /// <summary>Код прямого UInt; остальные типы селектора в этих опытах не проверены.</summary>
     private const int UIntType = 0x12;
 
@@ -26,17 +20,17 @@ internal static class ButtonListReader
     public static ButtonCaptionList? Read(FwxDocument doc, TableItem source, long body, string section, ButtonMode mode)
     {
         var links = NamedElement.TryReferences(doc.Binary, source) ?? [];
-        var firstLink = source.Offset + body - links.Count * LinkSize;
         for (var index = 0; index < links.Count; index++)
         {
             var link = links[index];
-            var position = firstLink + index * LinkSize;
-            if (doc.Binary.D2(position + LinkRoleOffset) != ListRole)
+            var remaining = links.Count - index;
+            if (ReferenceHeader.ReadRole(doc.Binary, source.Offset + body, remaining) != ListRole)
             {
                 continue;
             }
             var table = doc.FindTable(link.Table)
-                ?? throw new FwxFormatException(section, position, "таблица списка кнопки отсутствует в TOC");
+                ?? throw new FwxFormatException(section, source.Offset + body - remaining * ReferenceHeader.ReferenceSize,
+                    "таблица списка кнопки отсутствует в TOC");
             return table.Name == "SYMB"
                 ? ReadSymbol(doc, table, ElementLink.Item(doc, table, link.Index, "кнопка"), mode)
                 : new ButtonCaptionList(null, null);

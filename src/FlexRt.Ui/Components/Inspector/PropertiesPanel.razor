@@ -224,9 +224,13 @@ else
     /// <summary>Имя распознанного типа объекта или таблицы его записи.</summary>
     /// <returns>Тип для заголовка инспектора.</returns>
     private string ObjectType(ScreenObject obj) =>
-        Item?.SymbolicFields.ContainsKey(obj.Element) == true
-            ? "Symbolic I/O field"
-            : Item?.Fields.ContainsKey(obj.Element) == true ? "I/O field" : obj.Table;
+        Item switch
+        {
+            { } item when item.GraphicFields.ContainsKey(obj.Element) => "Graphic I/O field",
+            { } item when item.SymbolicFields.ContainsKey(obj.Element) => "Symbolic I/O field",
+            { } item when item.Fields.ContainsKey(obj.Element) => "I/O field",
+            _ => obj.Table
+        };
 
     /// <summary>
     /// Вкладка Animations: Visibility экрана (<see cref="ScreenAnimations"/>) из колонок Visibility строки листа; объект не

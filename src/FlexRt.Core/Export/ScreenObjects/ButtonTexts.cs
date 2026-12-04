@@ -13,6 +13,9 @@ public sealed class ButtonTexts
     /// <summary>Имена файлов картинок по ссылке из General.</summary>
     private readonly Dictionary<VarReference, string> _pictures;
 
+    /// <summary>Ссылки на варианты каждой многоязычной картинки.</summary>
+    private readonly Dictionary<VarReference, Dictionary<int, VarReference>> _pictureVariants;
+
     /// <summary>Имена прямых тегов VAR по ссылке из SYMB.</summary>
     private readonly Dictionary<VarReference, string> _tags;
 
@@ -20,6 +23,7 @@ public sealed class ButtonTexts
     public ButtonTexts(FwxDocument doc)
     {
         _strings = LanguageStrings.Of(doc);
+        _pictureVariants = doc.PictureVariants;
         _pictures = new Dictionary<VarReference, string>();
         foreach (var picture in doc.Pictures)
         {
@@ -47,19 +51,40 @@ public sealed class ButtonTexts
     /// <returns>Текст как в STRINGSTORE; текстовой подписи нет — пусто.</returns>
     public string Text(ButtonCaption caption, int? language)
     {
-        var selected = LanguageChoice.Kept(_strings.Languages, language) ?? LanguageChoice.First(_strings.Languages);
+        var selected = SelectedLanguage(language);
         return caption.TextIndex is { } index && selected is { } lcid ? _strings.Text(lcid, index) : "";
     }
 
     /// <summary>Имя файла картинки из General — то же, что в галерее и images.zip.</summary>
     /// <returns>Имя файла; ссылка есть, а картинка не прочитана — сообщение; ссылки нет — пусто.</returns>
-    public string Picture(ButtonCaption caption) => caption.Picture is { } link
-        ? _pictures.GetValueOrDefault(link, "не прочитано")
-        : "";
+    public string Picture(ButtonCaption caption) => Picture(caption.Picture);
+
+    /// <summary>Имя извлечённой картинки по ссылке. Для нескольких вариантов — по выбранному языку или первому языку панели.</summary>
+    /// <returns>Имя файла, сообщение для непрочитанной картинки или пустая строка без ссылки.</returns>
+    public string Picture(VarReference? picture, int? language = null)
+    {
+        if (picture is not { } link)
+        {
+            return "";
+        }
+        if (!_pictureVariants.TryGetValue(link, out var variants))
+        {
+            return _pictures.GetValueOrDefault(link, "не прочитано");
+        }
+        var selected = SelectedLanguage(language);
+        return selected is { } lcid && variants.TryGetValue(lcid, out var variant)
+            ? _pictures.GetValueOrDefault(variant, "не прочитано")
+            : "не прочитано";
+    }
 
     /// <summary>Имя прямого управляющего тега списка.</summary>
     /// <returns>Имя; неизвестная связь — сообщение, списка нет — пусто.</returns>
     public string Tag(ButtonCaptionList? list) => list is null ? "" : list.Tag is { } link
         ? _tags.GetValueOrDefault(link, "не прочитано")
         : "Не разобрано";
+
+    /// <summary>Выбрать указанный язык панели, иначе первый доступный.</summary>
+    /// <returns>LCID или null, если языков нет.</returns>
+    private int? SelectedLanguage(int? language) =>
+        LanguageChoice.Kept(_strings.Languages, language) ?? LanguageChoice.First(_strings.Languages);
 }

@@ -2,11 +2,8 @@
 
 <div class="object-blocks">
     <div class="object-column">
-        <PropertyGroup Title="Process">
-            <ObjectRow Name="Tag" Value="@(Field.Tag ?? (Field.TagVia is { } via ? $"? ({via})" : ""))" />
-            <ObjectRow Name="PLC tag" Value="PlcTag" Disabled="true" />
-            <ObjectRow Name="Address" Value="Address" Second="DataType" Disabled="true" />
-        </PropertyGroup>
+        <FieldProcessProperties Tag="@(Field.Tag ?? (Field.TagVia is { } via ? $"? ({via})" : ""))"
+                                PlcTag="PlcTag" Address="Address" DataType="DataType" />
         <PropertyGroup Title="Type"><ObjectRow Name="Mode" Value="@IoFieldTexts.Mode(Field.Mode)" Control="ObjectRowControl.Combo" /></PropertyGroup>
     </div>
     <div class="object-column">

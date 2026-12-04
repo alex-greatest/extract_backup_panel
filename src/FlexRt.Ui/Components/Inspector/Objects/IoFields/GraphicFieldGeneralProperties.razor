@@ -1,0 +1,70 @@
+@using FlexRt.Model.Panel.Screens
+
+<div class="object-blocks">
+    <div class="object-column">
+        <FieldProcessProperties Tag="@(Field.Tag ?? (Field.TagVia is { } via ? $"? ({via})" : ""))"
+                                PlcTag="PlcTag" Address="Address" DataType="DataType">
+            <ObjectRow Name="Bit number" Value="@((ReportCell?)Field.BitNumber ?? (Field.Mode == GraphicFieldMode.TwoState ? "?" : "0"))"
+                       Control="ObjectRowControl.Spin" Disabled="@(Field.BitNumber is null || Field.Tag is null)" />
+        </FieldProcessProperties>
+        <PropertyGroup Title="Mode">
+            <ObjectRow Name="Mode" Value="@ModeText" Control="ObjectRowControl.Combo" />
+        </PropertyGroup>
+    </div>
+    <div class="object-column">
+        <PropertyGroup Title="Contents">
+            @if (Field.Mode == GraphicFieldMode.TwoState)
+            {
+                <ObjectRow Name="On value" Value="@((ReportCell?)Field.OnValue ?? "?")" />
+                <ObjectRow Name="Graphic off" Value="@Texts.Picture(Field.PictureOff, Language)" Control="ObjectRowControl.Dialog" />
+                <ObjectRow Name="Graphic on" Value="@Texts.Picture(Field.PictureOn, Language)" Control="ObjectRowControl.Dialog" />
+            }
+            else
+            {
+                <ObjectRow Name="Graphic list" Value="@(Field.HasList ? "Нет в файле" : "")" Control="ObjectRowControl.Dialog" />
+                @if (Field.Entries is { } entries)
+                {
+                    <ValueListTable TEntry="GraphicListEntry" Label="Записи графического списка" Entries="entries"
+                                    BitNumbers="Field.ListUsesBitNumbers" From="@(entry => entry.From)" To="@(entry => entry.To)">
+                        <ValueHeaders><th scope="col">Картинка</th></ValueHeaders>
+                        <ValueCells Context="entry"><td>@(entry.Picture is { } picture ? Texts.Picture(picture, Language) : "не прочитано")</td></ValueCells>
+                    </ValueListTable>
+                }
+                else if (Field.HasList)
+                {
+                    <div class="muted">Записи списка не прочитаны</div>
+                }
+            }
+        </PropertyGroup>
+    </div>
+</div>
+
+@code {
+    /// <summary>General выбранного графического поля.</summary>
+    [Parameter, EditorRequired] public GraphicFieldGeneral Field { get; set; } = null!;
+
+    /// <summary>Имена извлечённых картинок открытой панели.</summary>
+    [Parameter, EditorRequired] public ButtonTexts Texts { get; set; } = null!;
+
+    /// <summary>Выбранный язык панели, null — все языки.</summary>
+    [Parameter] public int? Language { get; set; }
+
+    /// <summary>Ячейка PLC tag на листе «Теги».</summary>
+    [Parameter] public ReportCell PlcTag { get; set; }
+
+    /// <summary>Ячейка Address на листе «Теги».</summary>
+    [Parameter] public ReportCell Address { get; set; }
+
+    /// <summary>Тип данных в правом поле строки Address.</summary>
+    [Parameter] public ReportCell DataType { get; set; }
+
+    /// <summary>Название режима в TIA.</summary>
+    private string ModeText => Field.Mode switch
+    {
+        GraphicFieldMode.Input => "Input",
+        GraphicFieldMode.InputOutput => "Input/output",
+        GraphicFieldMode.Output => "Output",
+        GraphicFieldMode.TwoState => "Two states",
+        _ => "?"
+    };
+}

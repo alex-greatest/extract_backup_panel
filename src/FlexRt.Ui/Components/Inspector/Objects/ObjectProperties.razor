@@ -20,6 +20,10 @@
                 <SymbolicFieldGeneralProperties Field="symbolicField" PlcTag="_plcTag" Address="_address"
                                                 DataType="_dataType" Strings="strings" Language="Language" />
                 break;
+            case General when GraphicField is { } graphicField && ButtonTexts is { } pictureTexts:
+                <GraphicFieldGeneralProperties Field="graphicField" Texts="pictureTexts" PlcTag="_plcTag"
+                                               Address="_address" DataType="_dataType" Language="Language" />
+                break;
             case General when Button is { } button && ButtonTexts is { } texts:
                 <ButtonGeneralProperties Button="button" Texts="texts" Language="Language" />
                 break;
@@ -180,6 +184,10 @@
     private static readonly string[] SymbolicSections =
         [General, Appearance, Layout, TextFormat, Flashing, Limits, StylesDesigns, Miscellaneous, Security];
 
+    /// <summary>Разделы графического поля в порядке Property list в TIA.</summary>
+    private static readonly string[] GraphicSections =
+        [General, Appearance, Layout, Flashing, Limits, Miscellaneous, Security];
+
     /// <summary>Разделы кнопки в порядке свойств TIA.</summary>
     private static readonly string[] ButtonSections =
         [General, Appearance, FillPattern, Design, Layout, TextFormat, Flashing, StylesDesigns, Miscellaneous, Security];
@@ -217,6 +225,9 @@
     /// <summary>General выбранного символического поля.</summary>
     [Parameter] public SymbolicFieldGeneral? SymbolicField { get; set; }
 
+    /// <summary>General выбранного графического поля.</summary>
+    [Parameter] public GraphicFieldGeneral? GraphicField { get; set; }
+
     /// <summary>Строки подписей на языках панели.</summary>
     [Parameter] public LanguageStrings? Strings { get; set; }
 
@@ -253,7 +264,7 @@
     private ReportCell[]? TagRow()
     {
         var name = Tags?.Columns.ToList().IndexOf(TagsTable.NameColumn) ?? -1;
-        var tag = Field?.Tag ?? SymbolicField?.Tag;
+        var tag = Field?.Tag ?? SymbolicField?.Tag ?? GraphicField?.Tag;
         return name < 0 || tag is null ? null : Tags!.Rows.FirstOrDefault(r => r[name].Display == tag);
     }
 
@@ -270,14 +281,15 @@
 
     /// <summary>Разделы слева по типу объекта: I/O field, символическое поле, кнопка или прочий объект.</summary>
     /// <returns>Имена разделов.</returns>
-    private string[] Sections() => (Field, SymbolicField, IsButton) switch
+    private string[] Sections() => (Field, SymbolicField, GraphicField, IsButton) switch
     {
-        (not null, _, _) => FieldSections,
-        (_, not null, _) => SymbolicSections,
-        (_, _, true) => ButtonSections,
+        (not null, _, _, _) => FieldSections,
+        (_, not null, _, _) => SymbolicSections,
+        (_, _, not null, _) => GraphicSections,
+        (_, _, _, true) => ButtonSections,
         _ => ObjectSections
     };
 
     /// <summary>Выбран объект кнопки, в том числе с отдельным нажатым состоянием.</summary>
-    private bool IsButton => SymbolicField is null && Object.Table is "VIEW_BUTTONS" or "VIEW_STATEBUTTO";
+    private bool IsButton => SymbolicField is null && GraphicField is null && Object.Table is "VIEW_BUTTONS" or "VIEW_STATEBUTTO";
 }

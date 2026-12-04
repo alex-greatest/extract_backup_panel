@@ -40,21 +40,21 @@ internal static class SymbolListLayout
     /// <summary>Найти номер бита и массив подписей списка Bit (0, 1) в SYMB.</summary>
     /// <returns>Номер бита и смещение первой подписи либо null.</returns>
     /// <exception cref="FwxFormatException">Маска или подписи выходят за элемент.</exception>
-    public static (int Bit, long Values)? ReadSingleBit(FwxBinary binary, TableItem item, long end)
+    public static (int Bit, long Values)? ReadSingleBit(FwxBinary binary, TableItem item, long end, bool text = true)
     {
-        const string source = "символического поля";
+        var source = text ? "символического поля" : "графического поля";
         Check(item, end, 4, source);
         var start = item.Offset + end;
         if (binary.D2(start) != 2 || binary.D2(start + 2) != SingleBitMode)
         {
             return null;
         }
-        var values = end + 0x10;
-        Check(item, end + 4, 0x14, source);
-        // Шаги 11–12: в маске обнулён выбранный бит, за маской — заголовок индексов строк.
+        var values = end + (text ? 0x10 : 0x0c);
+        Check(item, end + 4, values - end - 4 + 2 * ValueSize, source);
+        // В маске обнулён выбранный бит; у картинок за заголовком сразу идут ссылки.
         var bit = ~(uint)binary.D4(start + 4);
-        if (!BitOperations.IsPow2(bit) || binary.D4(start + 8) != TextHeader
-            || binary.D4(start + 0x0c) != 0 || item.Length != values + 2 * ValueSize)
+        if (!BitOperations.IsPow2(bit) || binary.D4(start + 8) != (text ? TextHeader : PictureHeader)
+            || (text && binary.D4(start + 0x0c) != 0) || item.Length != values + 2 * ValueSize)
         {
             return null;
         }
@@ -70,7 +70,8 @@ internal static class SymbolListLayout
         Check(item, end, 4, source);
         var count = binary.D2(item.Offset + end);
         var mode = binary.D2(item.Offset + end + 2);
-        if (mode != RangeMode && (!allowAlternateModes || mode is not (ExtendedRangeMode or DefaultRangeMode or BitNumberMode)))
+        var alternate = mode is DefaultRangeMode or BitNumberMode || (text && mode == ExtendedRangeMode);
+        if (mode != RangeMode && (!allowAlternateModes || !alternate))
         {
             return null;
         }
@@ -94,6 +95,17 @@ internal static class SymbolListLayout
             return null;
         }
         return (count, ranges, values, defaultValue, bitNumbers, bitBytes == 0 ? null : values + size);
+    }
+
+    /// <summary>Прочитать номер бита из маски с одним установленным битом.</summary>
+    /// <returns>Номер бита.</returns>
+    /// <exception cref="FwxFormatException">Маска содержит ноль или несколько битов.</exception>
+    public static int ReadBitIndex(FwxBinary binary, long offset)
+    {
+        var mask = (uint)binary.D4(offset);
+        return BitOperations.IsPow2(mask)
+            ? BitOperations.TrailingZeroCount(mask)
+            : throw new FwxFormatException("SYMB", offset, $"маска номера бита 0x{mask:X} не разобрана");
     }
 
     /// <summary>Проверить, что все байты поля находятся внутри записи SYMB.</summary>

@@ -33,12 +33,6 @@ public static class SymbolicFieldGeneralParser
     /// <summary>u16 Visible entries у VIEW_COMBOBOX (шаги 03 и 04).</summary>
     private const int ComboEntriesOffset = 0x1c;
 
-    /// <summary>Длина ссылки в заголовке именованного элемента.</summary>
-    private const int LinkSize = 8;
-
-    /// <summary>Смещение роли в ссылке заголовка.</summary>
-    private const int LinkRoleOffset = 0x04;
-
     /// <summary>Роль ссылки выпадающего списка на SYMB.</summary>
     private const int ComboListRole = 0x71;
 
@@ -150,10 +144,9 @@ public static class SymbolicFieldGeneralParser
     /// <returns>Ссылка или null.</returns>
     private static VarReference? ListLink(FwxBinary b, TableItem item, long body, IReadOnlyList<VarReference> links, int role)
     {
-        var first = item.Offset + body - links.Count * LinkSize;
         for (var i = 0; i < links.Count; i++)
         {
-            if (b.D2(first + i * LinkSize + LinkRoleOffset) == role)
+            if (ReferenceHeader.ReadRole(b, item.Offset + body, links.Count - i) == role)
             {
                 return links[i];
             }

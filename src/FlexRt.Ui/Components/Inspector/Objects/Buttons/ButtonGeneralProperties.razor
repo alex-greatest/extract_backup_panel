@@ -63,17 +63,11 @@
                 }
                 else
                 {
-                    <div class="button-list">
-                        <table aria-label="Список подписей кнопки" aria-readonly="true">
-                            <thead><tr><th scope="col">От</th><th scope="col">До</th><th scope="col">@(IsTextList ? "Текст" : "Картинка")</th></tr></thead>
-                            <tbody>
-                                @foreach (var entry in entries)
-                                {
-                                    <tr><td>@entry.From</td><td>@entry.To</td><td>@Caption(entry.Caption)</td></tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
+                    <ValueListTable TEntry="ButtonListEntry" Label="Список подписей кнопки" Entries="entries"
+                                    From="@(entry => entry.From)" To="@(entry => entry.To)">
+                        <ValueHeaders><th scope="col">@(IsTextList ? "Текст" : "Картинка")</th></ValueHeaders>
+                        <ValueCells Context="entry"><td>@Caption(entry.Caption)</td></ValueCells>
+                    </ValueListTable>
                 }
             </PropertyGroup>
         </div>

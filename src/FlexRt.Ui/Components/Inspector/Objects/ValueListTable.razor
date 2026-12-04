@@ -1,0 +1,63 @@
+@typeparam TEntry
+
+<div class="button-list">
+    <table aria-label="@Label" aria-readonly="true">
+        <thead>
+            <tr>
+                @if (BitNumbers)
+                {
+                    <th scope="col">Номер бита</th>
+                }
+                else
+                {
+                    <th scope="col">От</th>
+                    <th scope="col">До</th>
+                }
+                @ValueHeaders
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var entry in Entries)
+            {
+                <tr>
+                    @if (From(entry) is { } from)
+                    {
+                        <td>@from</td>
+                        @if (!BitNumbers)
+                        {
+                            <td>@To(entry)</td>
+                        }
+                    }
+                    else
+                    {
+                        <td colspan="@(BitNumbers ? 1 : 2)">По умолчанию</td>
+                    }
+                    @ValueCells(entry)
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    /// <summary>Подпись таблицы для средств доступности.</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+
+    /// <summary>Записи списка в порядке отображения.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<TEntry> Entries { get; set; } = [];
+
+    /// <summary>Первый столбец содержит номер бита вместо нижней границы.</summary>
+    [Parameter] public bool BitNumbers { get; set; }
+
+    /// <summary>Нижняя граница или номер бита. Пустое значение обозначает запись по умолчанию.</summary>
+    [Parameter, EditorRequired] public Func<TEntry, long?> From { get; set; } = null!;
+
+    /// <summary>Верхняя граница диапазона.</summary>
+    [Parameter, EditorRequired] public Func<TEntry, long?> To { get; set; } = null!;
+
+    /// <summary>Заголовки столбцов со значениями списка.</summary>
+    [Parameter, EditorRequired] public RenderFragment ValueHeaders { get; set; } = null!;
+
+    /// <summary>Ячейки со значениями записи.</summary>
+    [Parameter, EditorRequired] public RenderFragment<TEntry> ValueCells { get; set; } = null!;
+}

@@ -16,7 +16,10 @@ internal static class ReferenceHeader
     private const int ReferencesOffset = 8;
 
     /// <summary>Размер ссылки: u16 Id таблицы, u16 номер элемента и два слова.</summary>
-    private const int ReferenceSize = 8;
+    public const int ReferenceSize = 8;
+
+    /// <summary>Смещение первого служебного слова u16 от начала ссылки.</summary>
+    private const int FirstWordOffset = 0x04;
 
     /// <summary>Смещение второго служебного слова u16 от начала ссылки.</summary>
     private const int SecondWordOffset = 0x06;
@@ -104,6 +107,11 @@ internal static class ReferenceHeader
     /// <returns>Второе служебное слово ссылки.</returns>
     public static int ReadSecondWord(FwxBinary b, long referencesEnd, int remaining) =>
         b.D2(referencesEnd - remaining * ReferenceSize + SecondWordOffset);
+
+    /// <summary>Прочитать роль ссылки из уже прочитанного заголовка.</summary>
+    /// <returns>Первое служебное слово ссылки.</returns>
+    public static int ReadRole(FwxBinary b, long referencesEnd, int remaining) =>
+        b.D2(referencesEnd - remaining * ReferenceSize + FirstWordOffset);
 
     /// <summary>
     /// Прочитать u16 на <paramref name="offset"/> от конца ссылок (<see cref="Read(FwxBinary, TableItem)"/>): номер стартового экрана GUI,

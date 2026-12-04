@@ -3,13 +3,11 @@
 @{ var languages = TextLanguages; }
 <div class="object-blocks">
     <div class="object-column">
-        <PropertyGroup Title="Process">
-            <ObjectRow Name="Tag" Value="@(Field.Tag ?? (Field.TagUnread ? "?" : ""))" />
-            <ObjectRow Name="PLC tag" Value="PlcTag" Disabled="true" />
-            <ObjectRow Name="Address" Value="Address" Second="DataType" Disabled="true" />
+        <FieldProcessProperties Tag="@(Field.Tag ?? (Field.TagUnread ? "?" : ""))"
+                                PlcTag="PlcTag" Address="Address" DataType="DataType">
             <ObjectRow Name="Bit number" Value="@((ReportCell?)Field.BitNumber ?? "")" Control="ObjectRowControl.Spin"
                        Disabled="@(Field.BitNumber is null || (Field.Tag is null && !Field.TagUnread))" />
-        </PropertyGroup>
+        </FieldProcessProperties>
         <PropertyGroup Title="Mode">
             <ObjectRow Name="Mode" Value="@SymbolicFieldTexts.Mode(Field.Mode)" Control="ObjectRowControl.Combo" />
         </PropertyGroup>
@@ -45,50 +43,21 @@
             }
             @if (Field.Entries is { } entries)
             {
-                <div class="button-list">
-                    <table aria-label="Записи текстового списка" aria-readonly="true">
-                        <thead>
-                            <tr>
-                                @if (Field.ListUsesBitNumbers)
-                                {
-                                    <th scope="col">Номер бита</th>
-                                }
-                                else
-                                {
-                                    <th scope="col">От</th>
-                                    <th scope="col">До</th>
-                                }
-                                @foreach (var language in languages)
-                                {
-                                    <th scope="col">@LanguageText.Format(language)</th>
-                                }
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var entry in entries)
-                            {
-                                <tr>
-                                    @if (entry.From is null)
-                                    {
-                                        <td colspan="@(Field.ListUsesBitNumbers ? 1 : 2)">По умолчанию</td>
-                                    }
-                                    else
-                                    {
-                                        <td>@entry.From</td>
-                                        @if (!Field.ListUsesBitNumbers)
-                                        {
-                                            <td>@entry.To</td>
-                                        }
-                                    }
-                                    @foreach (var language in languages)
-                                    {
-                                        <td>@SymbolicFieldTexts.EntryText(Strings, language, entry)</td>
-                                    }
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
+                <ValueListTable TEntry="SymbolTextEntry" Label="Записи текстового списка" Entries="entries"
+                                BitNumbers="Field.ListUsesBitNumbers" From="@(entry => entry.From)" To="@(entry => entry.To)">
+                    <ValueHeaders>
+                        @foreach (var language in languages)
+                        {
+                            <th scope="col">@LanguageText.Format(language)</th>
+                        }
+                    </ValueHeaders>
+                    <ValueCells Context="entry">
+                        @foreach (var language in languages)
+                        {
+                            <td>@SymbolicFieldTexts.EntryText(Strings, language, entry)</td>
+                        }
+                    </ValueCells>
+                </ValueListTable>
             }
             else if (Field.HasTextList)
             {

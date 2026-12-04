@@ -1,4 +1,3 @@
-using System.Numerics;
 using FlexRt.Binary;
 using FlexRt.Model.Panel;
 using FlexRt.Model.Panel.Screens;
@@ -56,7 +55,7 @@ internal static class SymbolTextReader
             var composed = layout.ComposerBits is { } bits && IsComposed(b, item.Offset + bits, i);
             var text = composed ? ReadTemplate(doc, value) : ReadIndex(doc, value);
             entries.Add(layout.BitNumbers
-                ? new SymbolTextEntry(ReadBitIndex(b, range), null, text)
+                ? new SymbolTextEntry(SymbolListLayout.ReadBitIndex(b, range), null, text)
                 : new SymbolTextEntry(unchecked((int)b.D4(range)), unchecked((int)b.D4(range + 4)), text, composed));
         }
         if (layout.DefaultValue is { } fallback)
@@ -82,17 +81,6 @@ internal static class SymbolTextReader
             && b.D4(p + PartCountOffset) == 1 && doc.FindTable(b.D2(p + PartTableOffset))?.Name == "SYMB"
             ? ReadIndex(doc, p + TemplateOffset, ComposerTable)
             : null;
-    }
-
-    /// <summary>Прочитать номер бита из маски с одним установленным битом.</summary>
-    /// <returns>Номер бита.</returns>
-    /// <exception cref="FwxFormatException">Маска содержит ноль или несколько битов.</exception>
-    private static int ReadBitIndex(FwxBinary b, long offset)
-    {
-        var mask = (uint)b.D4(offset);
-        return BitOperations.IsPow2(mask)
-            ? BitOperations.TrailingZeroCount(mask)
-            : throw new FwxFormatException("SYMB", offset, $"маска номера бита 0x{mask:X} не разобрана");
     }
 
     /// <summary>Проверить бит записи в маске индексов TEXTCOMPOSER.</summary>
