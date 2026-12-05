@@ -48,7 +48,7 @@
             }
         </RadzenTabsItem>
         <RadzenTabsItem Text="Texts">
-            @if (TextRows(field, symbolicField, graphicField) is { } textRows)
+            @if (TextRows(field, symbolicField, graphicField, button) is { } textRows)
             {
                 <IoFieldTextTable Languages="@Item.Strings.Languages" Rows="textRows" />
             }
@@ -93,17 +93,20 @@
     [Parameter]
     public EventCallback<string> SectionChanged { get; set; }
 
-    /// <summary>Строки вкладки Texts для обычного, символического или графического поля.</summary>
+    /// <summary>Строки вкладки Texts для полей ввода-вывода и кнопки.</summary>
     /// <returns>Непустые строки текстов либо <c>null</c>, если вкладка для объекта не разобрана.</returns>
-    private IReadOnlyList<ObjectTextRow>? TextRows(IoField? field, SymbolicFieldGeneral? symbolicField, GraphicFieldGeneral? graphicField)
+    private IReadOnlyList<ObjectTextRow>? TextRows(
+        IoField? field, SymbolicFieldGeneral? symbolicField, GraphicFieldGeneral? graphicField, ButtonGeneral? button)
     {
         if (field is not null || graphicField is not null)
         {
             return Item.Tooltips.TooltipRow(Object.Element, Object.Name) is { } row ? [row] : [];
         }
-        return symbolicField is not null
-            ? SymbolicFieldTexts.TextRows(symbolicField, Object.Name, Item.Strings, Item.Tooltips)
-            : null;
+        if (symbolicField is not null)
+        {
+            return SymbolicFieldTexts.TextRows(symbolicField, Object.Name, Item.Strings, Item.Tooltips);
+        }
+        return button is not null ? Item.ButtonTexts.TextRows(button, Object.Name, Item.Tooltips) : null;
     }
 
     /// <summary>Пояснение для режимов поля, у которых TIA не записывает события в FWC.</summary>

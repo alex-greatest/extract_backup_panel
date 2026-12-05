@@ -104,22 +104,12 @@ public static class SymbolicFieldTexts
         var rows = new List<ObjectTextRow>();
         if (field is { Mode: SymbolicFieldMode.TwoState, StateTextsRead: true })
         {
-            AddStateRow(rows, $"{objectName}\\Text OFF", strings, field.OffTextIndex);
-            AddStateRow(rows, $"{objectName}\\Text ON", strings, field.OnTextIndex);
+            ObjectTextRow.AddStateCaptions(rows, objectName, strings, field.OffTextIndex, field.OnTextIndex);
         }
         if (tooltips.TooltipRow(field.Element, objectName) is { } tooltipRow)
         {
             rows.Add(tooltipRow);
         }
         return rows;
-    }
-
-    /// <summary>Добавить строку состояния TwoState в таблицу Texts, если текст задан хотя бы на одном языке.</summary>
-    private static void AddStateRow(List<ObjectTextRow> rows, string reference, LanguageStrings strings, int? index)
-    {
-        if (index is { } value && ObjectTextRow.FromStringIndex(reference, strings, value) is { } row)
-        {
-            rows.Add(row);
-        }
     }
 }

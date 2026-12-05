@@ -4,7 +4,7 @@ using FlexRt.Model.Panel.Screens;
 
 namespace FlexRt.Export.ScreenObjects;
 
-/// <summary>Тексты General кнопки: язык панели, управляющие теги и имена файлов извлечённых картинок.</summary>
+/// <summary>Тексты General и Texts кнопки, управляющие теги и имена файлов извлечённых картинок.</summary>
 public sealed class ButtonTexts
 {
     /// <summary>Строки панели по языку и номеру.</summary>
@@ -53,6 +53,19 @@ public sealed class ButtonTexts
     {
         var selected = SelectedLanguage(language);
         return caption.TextIndex is { } index && selected is { } lcid ? _strings.Text(lcid, index) : "";
+    }
+
+    /// <summary>Подписи состояний и Tooltip кнопки на всех языках Runtime.</summary>
+    /// <returns>Строки Texts с непустым значением хотя бы на одном языке.</returns>
+    public IReadOnlyList<ObjectTextRow> TextRows(ButtonGeneral button, string objectName, ScreenObjectTooltips tooltips)
+    {
+        var rows = new List<ObjectTextRow>();
+        ObjectTextRow.AddStateCaptions(rows, objectName, _strings, button.Off.TextIndex, button.On.TextIndex);
+        if (tooltips.TooltipRow(button.Element, objectName) is { } tooltip)
+        {
+            rows.Add(tooltip);
+        }
+        return rows;
     }
 
     /// <summary>Имя файла картинки из General — то же, что в галерее и images.zip.</summary>

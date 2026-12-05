@@ -3,13 +3,13 @@ using FlexRt.Model.Panel;
 namespace FlexRt.Export.ScreenObjects;
 
 /// <summary>
-/// Подсказки I/O field, Symbolic I/O field, Graphic I/O field и VIEW_BUTTONS: пары INFO_HANDLER с элементом объекта.
-/// Сверено на шагах 53 для I/O field, 12 для кнопки шаблона и шагах Symbolic I/O field (Project1, V21).
+/// Подсказки полей и кнопок: пары INFO_HANDLER с элементом объекта.
+/// Для вкладки Texts подтверждены также кнопки VIEW_STATEBUTTO (Project1, V21).
 /// </summary>
 public sealed class ScreenObjectTooltips
 {
-    /// <summary>Номер строки языков подсказки по элементу объекта.</summary>
-    private readonly Dictionary<VarReference, int> _textIndexes;
+    /// <summary>Номер строки подсказки и доступность в Properties по элементу объекта.</summary>
+    private readonly Dictionary<VarReference, (int TextIndex, bool InProperties)> _tooltips;
 
     /// <summary>Строки языков панели.</summary>
     private readonly LanguageStrings _strings;
@@ -17,17 +17,19 @@ public sealed class ScreenObjectTooltips
     /// <summary>Собрать подсказки полей и кнопок; у объекта с несколькими парами берётся первая.</summary>
     public ScreenObjectTooltips(FwxDocument doc)
     {
-        var owners = doc.IoFields.Select(f => f.Element)
+        var propertyOwners = doc.IoFields.Select(f => f.Element)
             .Concat(doc.SymbolicFields.Select(f => f.Element))
             .Concat(doc.GraphicFields.Select(f => f.Element))
             .Concat(doc.ScreenObjects.Where(o => o.Table == "VIEW_BUTTONS").Select(o => o.Element))
             .ToHashSet();
-        _textIndexes = [];
+        var buttonOwners = doc.Buttons.Select(button => button.Element).ToHashSet();
+        _tooltips = [];
         foreach (var text in doc.InfoTexts)
         {
-            if (owners.Contains(text.Owner))
+            var inProperties = propertyOwners.Contains(text.Owner);
+            if (inProperties || buttonOwners.Contains(text.Owner))
             {
-                _textIndexes.TryAdd(text.Owner, text.TextIndex);
+                _tooltips.TryAdd(text.Owner, (text.TextIndex, inProperties));
             }
         }
         _strings = LanguageStrings.Of(doc);
@@ -41,8 +43,8 @@ public sealed class ScreenObjectTooltips
     /// <summary>Строка Tooltip объекта для вкладки Texts на всех языках Runtime; пустая подсказка возвращает <c>null</c>.</summary>
     /// <returns>Строка <c>ObjectName\Tooltip</c> или <c>null</c>, если подсказка пуста на всех языках.</returns>
     public ObjectTextRow? TooltipRow(VarReference owner, string objectName) =>
-        _textIndexes.TryGetValue(owner, out var index)
-            ? ObjectTextRow.FromStringIndex($"{objectName}\\Tooltip", _strings, index)
+        _tooltips.TryGetValue(owner, out var tooltip)
+            ? ObjectTextRow.FromStringIndex($"{objectName}\\Tooltip", _strings, tooltip.TextIndex)
             : null;
 
     /// <summary>
@@ -54,10 +56,10 @@ public sealed class ScreenObjectTooltips
     /// <returns>Текст; подсказки нет или нет строки на языке — пусто.</returns>
     public string Text(VarReference owner, int? language)
     {
-        if (!_textIndexes.TryGetValue(owner, out var index) || _strings.Languages is [])
+        if (!_tooltips.TryGetValue(owner, out var tooltip) || !tooltip.InProperties || _strings.Languages is [])
         {
             return "";
         }
-        return _strings.Text(LanguageChoice.Kept(_strings.Languages, language) ?? _strings.Languages[0], index);
+        return _strings.Text(LanguageChoice.Kept(_strings.Languages, language) ?? _strings.Languages[0], tooltip.TextIndex);
     }
 }
