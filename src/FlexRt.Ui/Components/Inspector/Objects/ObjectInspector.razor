@@ -24,6 +24,7 @@
             {
                 <ObjectAnimations Animations="animations"
                                   ProcessTag="@AnimationTag(field, button, symbolicField, graphicField)"
+                                  Tags="Tags"
                                   Subject="@(button is not null ? "кнопки" : "поля")" />
             }
             else
@@ -47,7 +48,7 @@
             }
         </RadzenTabsItem>
         <RadzenTabsItem Text="Texts">
-            @if (TextRows(field, graphicField) is { } textRows)
+            @if (TextRows(field, symbolicField, graphicField) is { } textRows)
             {
                 <IoFieldTextTable Languages="@Item.Strings.Languages" Rows="textRows" />
             }
@@ -92,15 +93,17 @@
     [Parameter]
     public EventCallback<string> SectionChanged { get; set; }
 
-    /// <summary>Строки вкладки Texts для обычного или графического поля.</summary>
+    /// <summary>Строки вкладки Texts для обычного, символического или графического поля.</summary>
     /// <returns>Непустые строки текстов либо <c>null</c>, если вкладка для объекта не разобрана.</returns>
-    private IReadOnlyList<ObjectTextRow>? TextRows(IoField? field, GraphicFieldGeneral? graphicField)
+    private IReadOnlyList<ObjectTextRow>? TextRows(IoField? field, SymbolicFieldGeneral? symbolicField, GraphicFieldGeneral? graphicField)
     {
-        if ((field?.Element ?? graphicField?.Element) is { } owner)
+        if (field is not null || graphicField is not null)
         {
-            return Item.Tooltips.TooltipRow(owner, Object.Name) is { } row ? [row] : [];
+            return Item.Tooltips.TooltipRow(Object.Element, Object.Name) is { } row ? [row] : [];
         }
-        return null;
+        return symbolicField is not null
+            ? SymbolicFieldTexts.TextRows(symbolicField, Object.Name, Item.Strings, Item.Tooltips)
+            : null;
     }
 
     /// <summary>Пояснение для режимов поля, у которых TIA не записывает события в FWC.</summary>

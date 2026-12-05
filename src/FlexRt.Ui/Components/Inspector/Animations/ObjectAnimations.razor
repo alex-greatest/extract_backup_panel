@@ -1,5 +1,6 @@
 @using System.Globalization
 @using FlexRt.Model.Panel.Screens
+@using FlexRt.Ui.Components.Inspector.Objects.IoFields
 
 <div class="props-layout object-props">
     <nav class="object-nav anim-nav" aria-label="Анимации объекта">
@@ -41,10 +42,12 @@
                 @Catalog()
                 break;
             case ProcessValue:
-                <div class="object-title">Process value</div>
-                <PropertyGroup Title="Tag">
-                    <ObjectRow Name="Tag" Value="@(ProcessTag ?? "")" />
+                var (plcTag, address, dataType) = TagProcessCells.Find(Tags, ProcessTag);
+                <div class="object-title">@TagConnection</div>
+                <PropertyGroup Title="Property">
+                    <ObjectRow Name="Name" Value="ProcessValue" />
                 </PropertyGroup>
+                <FieldProcessProperties Tag="@(ProcessTag ?? "")" PlcTag="plcTag" Address="address" DataType="dataType" />
                 break;
             case Appearance when Animations.Appearance is { } appearance:
                 <div class="object-title">Appearance</div>
@@ -68,6 +71,9 @@
 
     /// <summary>Группа связей с тегами.</summary>
     private const string Connections = "Tag connections";
+
+    /// <summary>Название типа анимации связи с тегом.</summary>
+    private const string TagConnection = "Tag connection";
 
     /// <summary>Группа анимаций отображения и управления.</summary>
     private const string Display = "Display";
@@ -105,6 +111,10 @@
     [Parameter]
     public string? ProcessTag { get; set; }
 
+    /// <summary>Лист «Теги» для полей PLC tag, Address и типа данных в секции Process.</summary>
+    [Parameter]
+    public ReportTable? Tags { get; set; }
+
     /// <summary>Название объекта в сообщении о непрочитанном движении.</summary>
     [Parameter, EditorRequired]
     public string Subject { get; set; } = "";
@@ -119,7 +129,7 @@
         @if (_selected is Overview or Connections)
         {
             <PropertyGroup Title="@Connections" Class="object-animation-types">
-                @OverviewRow("Tag connection", "link", HasProcessValue ? ProcessValue : null)
+                @OverviewRow(TagConnection, "link", HasProcessValue ? ProcessValue : null)
             </PropertyGroup>
         }
         @if (_selected is Overview or Display)

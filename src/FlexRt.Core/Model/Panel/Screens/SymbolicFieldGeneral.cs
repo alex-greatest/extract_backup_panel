@@ -1,6 +1,6 @@
 namespace FlexRt.Model.Panel.Screens;
 
-/// <summary>Свойства General, Appearance, Flashing, Limits, Security и Events символического поля.</summary>
+/// <summary>Свойства General, Appearance, Layout, Flashing, Limits, Security и Events символического поля.</summary>
 /// <param name="Element">Ссылка на элемент объекта.</param>
 /// <param name="Mode">Режим, если распознан.</param>
 /// <param name="Tag">Имя тега поля.</param>
@@ -57,4 +57,7 @@ public sealed record SymbolicFieldGeneral(
 
     /// <summary>События символического поля (Input и Input/output); у Output и TwoState в файл не попадают — null.</summary>
     public IReadOnlyList<ObjectEvent>? Events { get; init; }
+
+    /// <summary>Показывать кнопку выпадающего списка (Layout → Button for selection list у VIEW_COMBOBOX); у Output и TwoState — null.</summary>
+    public bool? ShowDropDownButton { get; init; }
 }

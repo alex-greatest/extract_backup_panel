@@ -2,7 +2,7 @@ using FlexRt.Model.Panel.Screens;
 
 namespace FlexRt.Export.ScreenObjects;
 
-/// <summary>Тексты General, Appearance и образца холста символического поля.</summary>
+/// <summary>Тексты General, Appearance, Events, вкладки Texts и образца холста символического поля.</summary>
 public static class SymbolicFieldTexts
 {
     /// <summary>Подстановка текста из вложенного списка в шаблоне TEXTCOMPOSER A603A0097.</summary>
@@ -88,5 +88,38 @@ public static class SymbolicFieldTexts
             ?? entries.FirstOrDefault(e => e.From is null)
             ?? entries[0];
         return EntryText(strings, lcid, chosen);
+    }
+
+    /// <summary>
+    /// Строки вкладки Texts символического поля: у TwoState — непустые <c>Text OFF</c> и <c>Text ON</c> на всех
+    /// языках Runtime, затем у всех режимов — непустой <c>Tooltip</c> (имена Reference как в TIA V21).
+    /// </summary>
+    /// <returns>Строки таблицы Texts с Reference и значениями в порядке <see cref="LanguageStrings.Languages"/>.</returns>
+    public static IReadOnlyList<ObjectTextRow> TextRows(
+        SymbolicFieldGeneral field,
+        string objectName,
+        LanguageStrings strings,
+        ScreenObjectTooltips tooltips)
+    {
+        var rows = new List<ObjectTextRow>();
+        if (field is { Mode: SymbolicFieldMode.TwoState, StateTextsRead: true })
+        {
+            AddStateRow(rows, $"{objectName}\\Text OFF", strings, field.OffTextIndex);
+            AddStateRow(rows, $"{objectName}\\Text ON", strings, field.OnTextIndex);
+        }
+        if (tooltips.TooltipRow(field.Element, objectName) is { } tooltipRow)
+        {
+            rows.Add(tooltipRow);
+        }
+        return rows;
+    }
+
+    /// <summary>Добавить строку состояния TwoState в таблицу Texts, если текст задан хотя бы на одном языке.</summary>
+    private static void AddStateRow(List<ObjectTextRow> rows, string reference, LanguageStrings strings, int? index)
+    {
+        if (index is { } value && ObjectTextRow.FromStringIndex(reference, strings, value) is { } row)
+        {
+            rows.Add(row);
+        }
     }
 }

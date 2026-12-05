@@ -17,7 +17,7 @@ internal static class SymbolicFieldSteps
     public const string A603Sample = "samples/a603/pdata.fwc";
 
     /// <summary>Имя объекта шаблона в шаговых компиляциях символического поля.</summary>
-    private const string StepObjectName = "Template_Symbolic I/O field_1";
+    public const string StepObjectName = "Template_Symbolic I/O field_1";
 
     /// <summary>Однократно прочитанный неизменяемый документ образца A603A0097 для всех тестов.</summary>
     public static readonly Lazy<FwxDocument> A603 = new(() => FwxReader.Read(RepositoryPaths.InRepo(A603Sample)));

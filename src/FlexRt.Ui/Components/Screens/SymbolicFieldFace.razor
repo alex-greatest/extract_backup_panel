@@ -2,7 +2,7 @@
 
 @if (Field.Appearance is { } appearance)
 {
-    var hasDropDown = Field.Mode is SymbolicFieldMode.Input or SymbolicFieldMode.InputOutput;
+    var hasDropDown = (Field.Mode is SymbolicFieldMode.Input or SymbolicFieldMode.InputOutput) && Field.ShowDropDownButton != false;
     <div class="symbolic-face" style="@SymbolicFieldCss.Background(appearance.Fill)">
         <div class="symbolic-border" style="@SymbolicFieldCss.Border(appearance.Border)"></div>
         @if (_text.Length > 0)

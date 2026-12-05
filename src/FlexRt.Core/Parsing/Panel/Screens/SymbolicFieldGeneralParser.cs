@@ -6,7 +6,7 @@ using FlexRt.Parsing.Panel.Screens.Objects.Fields;
 
 namespace FlexRt.Parsing.Panel.Screens;
 
-/// <summary>Symbolic I/O field: General (режим, тег, число видимых строк, список из SYMB), Appearance, Flashing, Limits, Security и Events.</summary>
+/// <summary>Symbolic I/O field: General (режим, тег, число видимых строк, список из SYMB), Appearance, Layout, Flashing, Limits, Security и Events.</summary>
 public static class SymbolicFieldGeneralParser
 {
     /// <summary>Таблица выпадающих символических полей (Input и Input/output).</summary>
@@ -29,6 +29,9 @@ public static class SymbolicFieldGeneralParser
 
     /// <summary>u16 у VIEW_COMBOBOX: 0 — Input, 0xffff — Input/output (шаги 03 и 05).</summary>
     private const int ComboModeOffset = 0x24;
+
+    /// <summary>u16 у VIEW_COMBOBOX: 0 — Button for selection list включена, 1 — выключена (шаги 00 и 02 layout-texts).</summary>
+    private const int ComboDropDownButtonOffset = 0x28;
 
     /// <summary>u16 Visible entries у VIEW_COMBOBOX (шаги 03 и 04).</summary>
     private const int ComboEntriesOffset = 0x1c;
@@ -101,7 +104,7 @@ public static class SymbolicFieldGeneralParser
         };
     }
 
-    /// <summary>Прочитать General, оформление и текстовый список для режимов Input, Input/output и Output.</summary>
+    /// <summary>Прочитать General, флаг кнопки списка Layout, оформление и текстовый список для режимов Input, Input/output и Output.</summary>
     /// <returns>Поле со считанными режимом, оформлением и записями SYMB.</returns>
     /// <exception cref="FwxFormatException">Поля General выходят за границы записи.</exception>
     private static SymbolicFieldGeneral ReadListField(
@@ -110,13 +113,15 @@ public static class SymbolicFieldGeneralParser
         var b = doc.Binary;
         var mode = output ? SymbolicFieldMode.Output : ReadComboMode(b, table, item, body);
         var visible = output ? null : (int?)ReadWord(b, table, item, body + ComboEntriesOffset);
+        var showDropDownButton = output ? null : ReadDropDownButton(doc, table, item, body);
         var symbol = ListLink(b, item, body, links, output ? OutputListRole : ComboListRole);
         var appearance = output
             ? SymbolicFieldAppearanceReader.ReadOutput(doc, table, item, body)
             : SymbolicFieldAppearanceReader.ReadCombo(doc, table, item, body);
         var field = new SymbolicFieldGeneral(element, mode, null, false, null, visible, symbol is not null, null)
         {
-            Appearance = appearance
+            Appearance = appearance,
+            ShowDropDownButton = showDropDownButton
         };
         return symbol is { } link ? ReadSymbol(doc, table, item, field, link) : field;
     }
@@ -131,6 +136,25 @@ public static class SymbolicFieldGeneralParser
             0xffff => SymbolicFieldMode.InputOutput,
             _ => null
         };
+
+    /// <summary>Прочитать флаг кнопки списка и предупредить, если он выходит за границы записи.</summary>
+    /// <returns><c>true</c>, <c>false</c> или <c>null</c>, если флаг недоступен.</returns>
+    private static bool? ReadDropDownButton(FwxDocument doc, TocEntry table, TableItem item, long body)
+    {
+        var offset = body + ComboDropDownButtonOffset;
+        if (offset + 2 > item.Length)
+        {
+            doc.Warnings.Add(new FwxFormatException(table.Name, item.Offset + offset,
+                "свойство Show drop-down button выходит за границы записи символического поля").Message);
+            return null;
+        }
+        return doc.Binary.D2(item.Offset + offset) switch
+        {
+            0 => true,
+            1 => false,
+            _ => null
+        };
+    }
 
     /// <summary>Прочитать u16 в границах элемента.</summary>
     /// <returns>Значение поля.</returns>

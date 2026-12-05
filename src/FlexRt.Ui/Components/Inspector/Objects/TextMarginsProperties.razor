@@ -1,0 +1,14 @@
+@using FlexRt.Model.Panel.Screens
+
+<PropertyGroup Title="Margins">
+    <ObjectRow Name="Left" Value="@IoFieldTexts.Margin(Margins?.Left)" Control="ObjectRowControl.Spin" />
+    <ObjectRow Name="Right" Value="@IoFieldTexts.Margin(Margins?.Right)" Control="ObjectRowControl.Spin" />
+    <ObjectRow Name="Top" Value="@IoFieldTexts.Margin(Margins?.Top)" Control="ObjectRowControl.Spin" />
+    <ObjectRow Name="Bottom" Value="@IoFieldTexts.Margin(Margins?.Bottom)" Control="ObjectRowControl.Spin" />
+</PropertyGroup>
+
+@code {
+    /// <summary>Отступы текста объекта из PS_Text; не прочитаны — в строках выводится «не прочитано».</summary>
+    [Parameter]
+    public TextMargins? Margins { get; set; }
+}

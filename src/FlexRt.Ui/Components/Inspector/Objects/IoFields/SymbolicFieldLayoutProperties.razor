@@ -1,0 +1,28 @@
+@using FlexRt.Model.Panel.Screens
+@using FlexRt.Ui.Components.Inspector.Objects
+
+<div class="object-blocks">
+    <div class="object-column">
+        <PositionAndSizeProperties Bounds="Bounds" />
+        @if (Field.ShowDropDownButton is { } showButton)
+        {
+            <PropertyGroup Title="Characteristics" Class="symbolic-characteristics">
+                <ObjectRow Name="Display selection list" Value="@("Yes")" Checked="true" />
+                <ObjectRow Name="Button for selection list" Value="@(showButton ? "Yes" : "No")" Checked="showButton" />
+            </PropertyGroup>
+        }
+    </div>
+    <div class="object-column">
+        <TextMarginsProperties Margins="Field.Appearance?.Text?.Margins" />
+    </div>
+</div>
+
+@code {
+    /// <summary>Прочитанные свойства выбранного символического поля.</summary>
+    [Parameter, EditorRequired]
+    public SymbolicFieldGeneral Field { get; set; } = null!;
+
+    /// <summary>Положение и размер символического поля.</summary>
+    [Parameter, EditorRequired]
+    public ScreenRect Bounds { get; set; }
+}

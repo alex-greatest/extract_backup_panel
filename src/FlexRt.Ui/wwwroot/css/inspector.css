@@ -981,6 +981,10 @@
     width: 160px;
 }
 
+.symbolic-characteristics .object-row-label {
+    width: 175px;
+}
+
 /* Диапазоны анимации: компактная сетка свойств только для чтения. */
 .animation-grid {
     border-collapse: collapse;

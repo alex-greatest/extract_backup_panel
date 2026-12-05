@@ -1,4 +1,3 @@
-@using FlexRt.Export.PanelData.Tags
 @using FlexRt.Model.Panel.Screens
 @using FlexRt.Ui.Components.Inspector.Objects.Buttons
 @using FlexRt.Ui.Components.Inspector.Objects.IoFields
@@ -14,15 +13,16 @@
         @switch (current)
         {
             case General when Field is { } field:
-                <IoFieldGeneralProperties Field="field" PlcTag="_plcTag" Address="_address" DataType="_dataType" />
+                <IoFieldGeneralProperties Field="field" PlcTag="_processCells.PlcTag" Address="_processCells.Address"
+                                          DataType="_processCells.DataType" />
                 break;
             case General when SymbolicField is { } symbolicField && Strings is { } strings:
-                <SymbolicFieldGeneralProperties Field="symbolicField" PlcTag="_plcTag" Address="_address"
-                                                DataType="_dataType" Strings="strings" Language="Language" />
+                <SymbolicFieldGeneralProperties Field="symbolicField" PlcTag="_processCells.PlcTag" Address="_processCells.Address"
+                                                DataType="_processCells.DataType" Strings="strings" Language="Language" />
                 break;
             case General when GraphicField is { } graphicField && ButtonTexts is { } pictureTexts:
-                <GraphicFieldGeneralProperties Field="graphicField" Texts="pictureTexts" PlcTag="_plcTag"
-                                               Address="_address" DataType="_dataType" Language="Language" />
+                <GraphicFieldGeneralProperties Field="graphicField" Texts="pictureTexts" PlcTag="_processCells.PlcTag"
+                                               Address="_processCells.Address" DataType="_processCells.DataType" Language="Language" />
                 break;
             case General when Button is { } button && ButtonTexts is { } texts:
                 <ButtonGeneralProperties Button="button" Texts="texts" Language="Language" />
@@ -87,15 +87,11 @@
             case Layout when Field is { } f:
                 <div class="object-blocks">
                     <div class="object-column"><PositionAndSizeProperties Bounds="Object.Bounds" /></div>
-                    <div class="object-column">
-                        <PropertyGroup Title="Margins">
-                            <ObjectRow Name="Left" Value="@IoFieldTexts.Margin(f.Text.Margins?.Left)" Control="ObjectRowControl.Spin" />
-                            <ObjectRow Name="Right" Value="@IoFieldTexts.Margin(f.Text.Margins?.Right)" Control="ObjectRowControl.Spin" />
-                            <ObjectRow Name="Top" Value="@IoFieldTexts.Margin(f.Text.Margins?.Top)" Control="ObjectRowControl.Spin" />
-                            <ObjectRow Name="Bottom" Value="@IoFieldTexts.Margin(f.Text.Margins?.Bottom)" Control="ObjectRowControl.Spin" />
-                        </PropertyGroup>
-                    </div>
+                    <div class="object-column"><TextMarginsProperties Margins="f.Text.Margins" /></div>
                 </div>
+                break;
+            case Layout when SymbolicField is { } symbolicField:
+                <SymbolicFieldLayoutProperties Field="symbolicField" Bounds="Object.Bounds" />
                 break;
             case Layout when GraphicField is { } graphicField:
                 <GraphicFieldLayoutProperties StretchPicture="graphicField.StretchPicture" Bounds="Object.Bounds" />
@@ -222,14 +218,8 @@
     [Parameter]
     public EventCallback<string> SectionChanged { get; set; }
 
-    /// <summary>PLC tag тега поля с листа «Теги» (<see cref="TagCell"/>): ищется при смене параметров, а не при каждой отрисовке.</summary>
-    private ReportCell _plcTag = "";
-
-    /// <summary>Address тега поля с листа «Теги» (<see cref="TagCell"/>).</summary>
-    private ReportCell _address = "";
-
-    /// <summary>Data type тега поля с листа «Теги» — второе поле Address, как в TIA (<see cref="TagCell"/>).</summary>
-    private ReportCell _dataType = "";
+    /// <summary>Ячейки тега с листа «Теги» для секции Process выбранного поля.</summary>
+    private (ReportCell PlcTag, ReportCell Address, ReportCell DataType) _processCells = ("", "", "");
 
     /// <summary>Объект, выбранный на холсте: имя, таблица, положение.</summary>
     [Parameter, EditorRequired]
@@ -272,30 +262,7 @@
     /// <summary>Найти PLC tag, Address и Data type тега поля на листе «Теги» один раз на смену объекта или листа.</summary>
     protected override void OnParametersSet()
     {
-        var row = TagRow();
-        _plcTag = TagCell(row, TagsTable.PlcTagColumn);
-        _address = TagCell(row, TagsTable.AddressColumn);
-        _dataType = TagCell(row, TagsTable.DataTypeColumn);
-    }
-
-    /// <summary>Строка тега поля на листе «Теги» — по колонке Name.</summary>
-    /// <returns>Ячейки строки; листа, колонки или тега на листе нет — <c>null</c>.</returns>
-    private ReportCell[]? TagRow()
-    {
-        var name = Tags?.Columns.ToList().IndexOf(TagsTable.NameColumn) ?? -1;
-        var tag = Field?.Tag ?? SymbolicField?.Tag ?? GraphicField?.Tag;
-        return name < 0 || tag is null ? null : Tags!.Rows.FirstOrDefault(r => r[name].Display == tag);
-    }
-
-    /// <summary>
-    /// Ячейка строки тега поля на листе «Теги» в колонке <paramref name="column"/> — то же, что на листе (решение
-    /// пользователя 2026-11-03): с данными ПЛК — тег ПЛК и адрес, без них — что известно из панели.
-    /// </summary>
-    /// <returns>Ячейка; тега нет на листе, листа или колонки нет — пустая.</returns>
-    private ReportCell TagCell(ReportCell[]? row, string column)
-    {
-        var index = Tags?.Columns.ToList().IndexOf(column) ?? -1;
-        return row is not null && index >= 0 ? row[index] : "";
+        _processCells = TagProcessCells.Find(Tags, Field?.Tag ?? SymbolicField?.Tag ?? GraphicField?.Tag);
     }
 
     /// <summary>Разделы слева по типу объекта: I/O field, символическое поле, кнопка или прочий объект.</summary>

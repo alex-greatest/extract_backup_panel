@@ -191,25 +191,32 @@
                         <span>@o.Name</span>
                         break;
                     default:
-                        var font = IoFieldFonts.Of(field, Language);
-                        var glyphs = IoFieldGlyphs.Layout(field, font, Language);
-                        <span style="@IoFieldCss.Text(field, o.Bounds, font, glyphs?.Sum(g => g.Width), IoFieldGlyphs.LineHeight(font))">
-                            @if (glyphs is not null)
-                            {
-                                foreach (var (glyph, width) in glyphs)
-                                {
-                                    <span class="io-glyph" style="width:@(width)px">@glyph</span>
-                                }
-                            }
-                            else
-                            {
-                                @IoFieldTexts.Sample(field, Language)
-                            }
-                        </span>
+                        @IoFieldText(field, o.Bounds)
                         break;
                 }
             </div>
         }
+    };
+
+    /// <summary>Показать шаблон I/O field с метриками шрифта для языка окна.</summary>
+    /// <returns>Разметка текста поля.</returns>
+    private RenderFragment IoFieldText(IoField field, ScreenRect bounds) => __builder =>
+    {
+        var font = IoFieldFonts.Of(field, Language);
+        var glyphs = IoFieldGlyphs.Layout(field, font, Language);
+        <span style="@IoFieldCss.Text(field, bounds, font, glyphs?.Sum(g => g.Width), IoFieldGlyphs.LineHeight(font))">
+            @if (glyphs is not null)
+            {
+                foreach (var (glyph, width) in glyphs)
+                {
+                    <span class="io-glyph" style="width:@(width)px">@glyph</span>
+                }
+            }
+            else
+            {
+                @IoFieldTexts.Sample(field, Language)
+            }
+        </span>
     };
 
     /// <summary>

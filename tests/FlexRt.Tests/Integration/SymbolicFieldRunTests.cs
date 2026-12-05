@@ -92,6 +92,12 @@ public sealed class SymbolicFieldRunTests
         Assert.Null(output.VisibleEntries);
         Assert.Equal(2, output.Entries!.Count);
 
+        AssertBitAndRangeLists(doc, strings);
+    }
+
+    /// <summary>Проверить списки по номеру бита, с запасным текстом и со знаковыми диапазонами.</summary>
+    private static void AssertBitAndRangeLists(FwxDocument doc, LanguageStrings strings)
+    {
         var bitCombo = ByName(doc, "Symbolic_12_bit_list_five");
         Assert.Equal(SymbolicFieldMode.InputOutput, bitCombo.Mode);
         Assert.Equal(5, bitCombo.BitNumber);

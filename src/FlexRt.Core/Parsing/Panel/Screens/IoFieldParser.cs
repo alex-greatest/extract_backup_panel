@@ -135,6 +135,15 @@ public static class IoFieldParser
         {
             return null;
         }
+        return ReadField(doc, o, table, item, e, isIn);
+    }
+
+    /// <summary>Прочитать свойства распознанного I/O field.</summary>
+    /// <returns>Поле с форматированием, стилями и ссылками.</returns>
+    /// <exception cref="FwxFormatException">Элемент или его стиль не сходятся.</exception>
+    private static IoField ReadField(FwxDocument doc, ScreenObject o, TocEntry table, TableItem item, long e, bool isIn)
+    {
+        var b = doc.Binary;
         var who = $"запись {item.Index + 1}: объект {o.Name}";
         var pattern = e + (isIn ? InPatternOffset : OutPatternOffset);
         var unit = pattern + (isIn ? InUnitOffset : OutUnitOffset);

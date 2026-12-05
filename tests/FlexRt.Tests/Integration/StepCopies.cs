@@ -96,6 +96,9 @@ public static class StepCopies
     /// <summary>Проверенные функции OnFinishInput и PLC-функции (SetPLCMode/GetPLCMode/SetPLCDateTime) на Symbolic I/O field.</summary>
     public const string SymbolicEventsFunctions = "data/real/steps-symbolic-events/func-probe-3/results";
 
+    /// <summary>Layout (Margins, ShowDropDownButton, FitToLargest) и Texts (TwoState Text OFF/ON + Tooltip) Symbolic I/O field (TIA V21, TP700).</summary>
+    public const string SymbolicLayoutTexts = "data/real/steps-symbolic-layout-texts/results";
+
     /// <summary>Graphic I/O field, General: режимы, теги, списки, номер бита и картинки состояний (TIA V21, TP700).</summary>
     public const string GraphicGeneral = "data/real/steps-graphic-general/results";
 
@@ -104,6 +107,9 @@ public static class StepCopies
 
     /// <summary>Шаговые компиляции свойств Runtime и событий Graphic I/O field (TIA V21, TP700).</summary>
     public const string GraphicProperties = "data/real/steps-graphic-properties/retry";
+
+    /// <summary>Анимации Graphic I/O field во всех режимах и обратный XML TIA V21, TP700 Comfort.</summary>
+    public const string GraphicAnimations = "data/real/steps-graphic-animations/retry";
 
     /// <summary>Папка шаговых копий; её нет — провал теста с сообщением, что копии вне git.</summary>
     /// <param name="folder">Папка копий относительно корня репозитория.</param>
