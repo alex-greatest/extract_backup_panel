@@ -1,0 +1,63 @@
+@using FlexRt.Model.Panel.Screens
+
+<div class="object-blocks">
+    <div class="object-column">
+        <PropertyGroup Title="Format" Class="datetime-format">
+            <ObjectRow Name="Long date/time format" Value="@(Field.LongFormat ? "Yes" : "No")"
+                       Checked="Field.LongFormat" Disabled="@(Field.Mode == DateTimeFieldMode.InputOutput)" />
+            <ObjectRow Name="System time" Value="@SystemTimeText" Checked="Field.SystemTime" />
+            @if (Field.SystemTime == false)
+            {
+                <ObjectRow Name="Tag" Value="@TagText" />
+                <ObjectRow Name="PLC tag" Value="PlcTag" Disabled="true" />
+                <ObjectRow Name="Address" Value="Address" Second="DataType" Disabled="true" />
+            }
+        </PropertyGroup>
+    </div>
+    <div class="object-column">
+        <PropertyGroup Title="Field">
+            <ObjectRow Name="Show date" Value="@(Field.ShowDate ? "Yes" : "No")" Checked="Field.ShowDate" />
+            <ObjectRow Name="Show time" Value="@(Field.ShowTime ? "Yes" : "No")" Checked="Field.ShowTime" />
+        </PropertyGroup>
+        <PropertyGroup Title="Type">
+            <ObjectRow Name="Mode" Value="@ModeText" Control="ObjectRowControl.Combo" />
+        </PropertyGroup>
+    </div>
+</div>
+
+@code {
+    /// <summary>Выбранное поле даты и времени.</summary>
+    [Parameter, EditorRequired]
+    public DateTimeFieldGeneral Field { get; set; } = null!;
+
+    /// <summary>Ячейка PLC tag на листе «Теги».</summary>
+    [Parameter]
+    public ReportCell PlcTag { get; set; } = "";
+
+    /// <summary>Ячейка Address на листе «Теги».</summary>
+    [Parameter]
+    public ReportCell Address { get; set; } = "";
+
+    /// <summary>Тип данных из листа «Теги», показываемый рядом с адресом.</summary>
+    [Parameter]
+    public ReportCell DataType { get; set; } = "";
+
+    /// <summary>Отображаемое имя тега или отметка о неразобранной таблице связи.</summary>
+    private string TagText => TagProcessCells.FormatTag(Field.Tag, Field.TagVia);
+
+    /// <summary>Текст состояния System time: Yes, No либо «Не прочитано» при повреждённой ссылке TIMER.</summary>
+    private string SystemTimeText => Field.SystemTime switch
+    {
+        true => "Yes",
+        false => "No",
+        null => "Не прочитано"
+    };
+
+    /// <summary>Название режима в TIA.</summary>
+    private string ModeText => Field.Mode switch
+    {
+        DateTimeFieldMode.Output => "Output",
+        DateTimeFieldMode.InputOutput => "Input/output",
+        _ => "?"
+    };
+}

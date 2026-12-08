@@ -148,7 +148,7 @@
     /// <summary>
     /// Объекты экрана от задних к передним: на проверенных копиях список SCREEN идёт от передних к задним.
     /// Положение и размер как в Layout TIA, в пикселях экрана. I/O field
-    /// (<see cref="ScreenItem.Fields"/>) — как в редакторе TIA: фон, рамка, шаблон нулями шрифтом и цветом из файла
+    /// (<see cref="ScreenObjectCatalog.Fields"/>) — как в редакторе TIA: фон, рамка, шаблон нулями шрифтом и цветом из файла
     /// (<see cref="IoFieldCss"/>, <see cref="IoFieldTexts.Sample"/>). Символическое поле с прочитанным оформлением
     /// рисуется через <see cref="SymbolicFieldFace"/>, графическое — через <see cref="GraphicFieldFace"/>. Кнопка с
     /// прочитанным оформлением рисуется в состоянии Normal. Прочие объекты — рамка с именем, у линии ширина или высота
@@ -160,14 +160,15 @@
     /// <returns>Разметка объектов.</returns>
     private RenderFragment ObjectFrames(ScreenItem item, IReadOnlyList<ScreenObject> objects) => __builder =>
     {
+        var catalog = item.Catalog;
         var selected = Selection.Of(item);
         for (var index = objects.Count - 1; index >= 0; index--)
         {
             var o = objects[index];
-            var field = item.Fields.GetValueOrDefault(o.Element);
-            var symbolic = field is null ? item.SymbolicFields.GetValueOrDefault(o.Element) : null;
-            var graphic = field is null && symbolic is null ? item.GraphicFields.GetValueOrDefault(o.Element) : null;
-            var button = field is null && symbolic is null && graphic is null ? item.Buttons.GetValueOrDefault(o.Element) : null;
+            var field = catalog.Fields.GetValueOrDefault(o.Element);
+            var symbolic = field is null ? catalog.SymbolicFields.GetValueOrDefault(o.Element) : null;
+            var graphic = field is null && symbolic is null ? catalog.GraphicFields.GetValueOrDefault(o.Element) : null;
+            var button = field is null && symbolic is null && graphic is null ? catalog.Buttons.GetValueOrDefault(o.Element) : null;
             var renderedButton = button?.Appearance is not null && button.Mode != ButtonMode.Invisible;
             var renderedSymbolic = symbolic?.Appearance is not null;
             var renderedGraphic = graphic?.Appearance is not null;
@@ -185,13 +186,13 @@
                 @switch (field)
                 {
                     case null when renderedSymbolic:
-                        <SymbolicFieldFace Field="symbolic!" Bounds="o.Bounds" Strings="item.Strings" Language="Language" />
+                        <SymbolicFieldFace Field="symbolic!" Bounds="o.Bounds" Strings="catalog.Strings" Language="Language" />
                         break;
                     case null when renderedGraphic:
-                        <GraphicFieldFace Field="graphic!" Images="item.ButtonImages" Language="Language" />
+                        <GraphicFieldFace Field="graphic!" Images="catalog.ButtonImages" Language="Language" />
                         break;
                     case null when renderedButton:
-                        <ButtonFace Button="button!" Bounds="o.Bounds" Texts="item.ButtonTexts" Images="item.ButtonImages" Language="Language" />
+                        <ButtonFace Button="button!" Bounds="o.Bounds" Texts="catalog.ButtonTexts" Images="catalog.ButtonImages" Language="Language" />
                         break;
                     case null:
                         <span>@o.Name</span>
@@ -236,7 +237,7 @@
     /// </summary>
     private void SelectAt(ScreenItem item, IReadOnlyList<ScreenObject> objects, ScreenObject clicked, MouseEventArgs e)
     {
-        var border = item.Fields.TryGetValue(clicked.Element, out var field) ? IoFieldCss.BorderWidth(field) : 0;
+        var border = item.Catalog.Fields.TryGetValue(clicked.Element, out var field) ? IoFieldCss.BorderWidth(field) : 0;
         var x = clicked.Bounds.Left + (int)Math.Floor(e.OffsetX + border);
         var y = clicked.Bounds.Top + (int)Math.Floor(e.OffsetY + border);
         var under = ObjectsAtPoint(objects, x, y);

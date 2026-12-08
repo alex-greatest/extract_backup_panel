@@ -114,6 +114,9 @@ public static class StepCopies
     /// <summary>Анимации Graphic I/O field во всех режимах и обратный XML TIA V21, TP700 Comfort.</summary>
     public const string GraphicAnimations = "data/real/steps-graphic-animations/retry";
 
+    /// <summary>General поля даты и времени и контрольные I/O field того же формата (TIA V21, TP700 Comfort).</summary>
+    public const string DateTimeGeneral = "data/real/steps-datetime-general/results";
+
     /// <summary>Папка шаговых копий; её нет — провал теста с сообщением, что копии вне git.</summary>
     /// <param name="folder">Папка копий относительно корня репозитория.</param>
     /// <returns>Абсолютный путь к папке.</returns>

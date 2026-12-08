@@ -39,15 +39,7 @@ public static class ScreenItems
         var objects = doc.ScreenObjects.ToLookup(o => o.ScreenIndex);
         var strip = Strip(doc, area, objects);
         var events = new ScreenEventTexts(doc);
-        var fields = doc.IoFields.ToDictionary(f => f.Element);
-        var tooltips = new ScreenObjectTooltips(doc);
-        var buttons = doc.Buttons.ToDictionary(b => b.Element);
-        var buttonTexts = new ButtonTexts(doc);
-        var buttonImages = new ButtonImages(doc, buttonTexts);
-        var symbolicFields = doc.SymbolicFields.ToDictionary(field => field.Element);
-        var graphicFields = doc.GraphicFields.ToDictionary(field => field.Element);
-        var strings = LanguageStrings.Of(doc);
-        var objectEvents = ObjectEvents(doc.ScreenObjects, fields, buttons, symbolicFields, graphicFields, events);
+        var catalog = BuildCatalog(doc, events);
         return
         [
             .. screens.Zip(table.Rows, (s, row) => new ScreenItem(
@@ -60,17 +52,32 @@ public static class ScreenItems
                 strip is not null && UnderPermanentArea(s.Kind, s.Screen, area, strip) ? strip : null,
                 events.Of(s.Screen),
                 [.. objects[s.Screen.Index]],
-                fields,
-                tooltips,
-                objectEvents,
-                buttons,
-                buttonTexts,
-                buttonImages,
-                symbolicFields,
-                graphicFields,
-                doc.ObjectAnimations,
-                strings))
+                catalog))
         ];
+    }
+
+    /// <summary>Собрать общий для всех экранов панели каталог разобранных объектов, событий, анимаций и ресурсов.</summary>
+    /// <returns>Справочник объектов панели.</returns>
+    private static ScreenObjectCatalog BuildCatalog(FwxDocument doc, ScreenEventTexts events)
+    {
+        var fields = doc.IoFields.ToDictionary(f => f.Element);
+        var buttons = doc.Buttons.ToDictionary(b => b.Element);
+        var buttonTexts = new ButtonTexts(doc);
+        var symbolicFields = doc.SymbolicFields.ToDictionary(field => field.Element);
+        var graphicFields = doc.GraphicFields.ToDictionary(field => field.Element);
+        var dateTimeFields = doc.DateTimeFields.ToDictionary(field => field.Element);
+        return new ScreenObjectCatalog(
+            fields,
+            new ScreenObjectTooltips(doc),
+            ObjectEvents(doc.ScreenObjects, fields, buttons, symbolicFields, graphicFields, events),
+            buttons,
+            buttonTexts,
+            new ButtonImages(doc, buttonTexts),
+            symbolicFields,
+            graphicFields,
+            dateTimeFields,
+            doc.ObjectAnimations,
+            LanguageStrings.Of(doc));
     }
 
     /// <summary>

@@ -1,7 +1,4 @@
-using FlexRt.Export;
 using FlexRt.Export.ScreenEvents;
-using FlexRt.Export.ScreenObjects;
-using FlexRt.Model.Panel;
 using FlexRt.Model.Panel.Screens;
 
 namespace FlexRt.Ui.Panel.Screens;
@@ -24,19 +21,7 @@ namespace FlexRt.Ui.Panel.Screens;
 /// Объекты экрана с положением для холста (<see cref="FlexRt.Model.Panel.FwxDocument.ScreenObjects"/>), с объектами
 /// шаблона; у Permanent area — объекты записи <c>Overview</c>.
 /// </param>
-/// <param name="Fields">
-/// I/O field панели по элементу объекта (<see cref="FlexRt.Model.Panel.FwxDocument.IoFields"/>, один словарь на все
-/// экраны): объект с полем рисуется как поле, остальные — рамкой.
-/// </param>
-/// <param name="Tooltips">Подсказки полей и кнопок панели (один набор на все экраны).</param>
-/// <param name="ObjectEvents">События полей и кнопок по паре «экран, элемент» для вкладки Events.</param>
-/// <param name="Buttons">Подтверждённые свойства General кнопок по элементу объекта.</param>
-/// <param name="ButtonTexts">Тексты и картинки General кнопок открытой панели.</param>
-/// <param name="ButtonImages">Исходные картинки оформления и графических подписей кнопок.</param>
-/// <param name="SymbolicFields">Свойства General символических полей по элементу объекта.</param>
-/// <param name="GraphicFields">Свойства General графических полей по элементу объекта.</param>
-/// <param name="ObjectAnimations">Анимации разобранных объектов экрана по элементу объекта.</param>
-/// <param name="Strings">Строки подписей символических полей на языках панели.</param>
+/// <param name="Catalog">Общие для всей панели справочники разобранных объектов, их событий, анимаций и ресурсов.</param>
 public sealed record ScreenItem(
     Screen Screen,
     string Name,
@@ -47,13 +32,4 @@ public sealed record ScreenItem(
     PermanentStrip? Strip,
     IReadOnlyList<ScreenEventView> Events,
     IReadOnlyList<ScreenObject> Objects,
-    IReadOnlyDictionary<VarReference, IoField> Fields,
-    ScreenObjectTooltips Tooltips,
-    IReadOnlyDictionary<(int ScreenIndex, VarReference Element), IReadOnlyList<ScreenEventView>> ObjectEvents,
-    IReadOnlyDictionary<VarReference, ButtonGeneral> Buttons,
-    ButtonTexts ButtonTexts,
-    ButtonImages ButtonImages,
-    IReadOnlyDictionary<VarReference, SymbolicFieldGeneral> SymbolicFields,
-    IReadOnlyDictionary<VarReference, GraphicFieldGeneral> GraphicFields,
-    IReadOnlyDictionary<VarReference, ScreenObjectAnimations> ObjectAnimations,
-    LanguageStrings Strings);
+    ScreenObjectCatalog Catalog);

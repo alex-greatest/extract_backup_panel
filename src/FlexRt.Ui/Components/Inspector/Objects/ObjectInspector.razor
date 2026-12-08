@@ -4,23 +4,21 @@
 @using FlexRt.Ui.Components.Inspector.Objects.IoFields
 
 @{
-    var field = Item.Fields.GetValueOrDefault(Object.Element);
-    var button = Item.Buttons.GetValueOrDefault(Object.Element);
-    var symbolicField = Item.SymbolicFields.GetValueOrDefault(Object.Element);
-    var graphicField = Item.GraphicFields.GetValueOrDefault(Object.Element);
+    var catalog = Item.Catalog;
+    var field = catalog.Fields.GetValueOrDefault(Object.Element);
+    var button = catalog.Buttons.GetValueOrDefault(Object.Element);
+    var symbolicField = catalog.SymbolicFields.GetValueOrDefault(Object.Element);
+    var graphicField = catalog.GraphicFields.GetValueOrDefault(Object.Element);
 }
 @* RadzenTabs запоминает содержимое вкладок: при смене объекта вкладки пересоздаются. *@
 <RadzenTabs @key="Object" class="inspector-tabs" SelectedIndex="SelectedIndex" SelectedIndexChanged="SelectedIndexChanged">
     <Tabs>
         <RadzenTabsItem Text="Properties">
-            <ObjectProperties Object="Object" Field="field" Language="Language"
-                              Tooltip="@Item.Tooltips.Text(Object.Element, Language)" Tags="Tags"
-                              Button="button" ButtonTexts="Item.ButtonTexts"
-                              SymbolicField="symbolicField" GraphicField="graphicField" Strings="Item.Strings"
+            <ObjectProperties Catalog="catalog" Object="Object" Language="Language" Tags="Tags"
                               Section="@Section" SectionChanged="SectionChanged" />
         </RadzenTabsItem>
         <RadzenTabsItem Text="Animations">
-            @if (Item.ObjectAnimations.TryGetValue(Object.Element, out var animations))
+            @if (catalog.ObjectAnimations.TryGetValue(Object.Element, out var animations))
             {
                 <ObjectAnimations Animations="animations"
                                   ProcessTag="@AnimationTag(field, button, symbolicField, graphicField)"
@@ -33,7 +31,7 @@
             }
         </RadzenTabsItem>
         <RadzenTabsItem Text="Events">
-            @{ var events = Item.ObjectEvents.GetValueOrDefault((Object.ScreenIndex, Object.Element)); }
+            @{ var events = catalog.ObjectEvents.GetValueOrDefault((Object.ScreenIndex, Object.Element)); }
             @if (EventsAbsentText(field, symbolicField, graphicField) is { } absentText)
             {
                 <div class="muted">@absentText</div>
@@ -50,7 +48,7 @@
         <RadzenTabsItem Text="Texts">
             @if (TextRows(field, symbolicField, graphicField, button) is { } textRows)
             {
-                <IoFieldTextTable Languages="@Item.Strings.Languages" Rows="textRows" />
+                <IoFieldTextTable Languages="@catalog.Strings.Languages" Rows="textRows" />
             }
             else
             {
@@ -98,15 +96,16 @@
     private IReadOnlyList<ObjectTextRow>? TextRows(
         IoField? field, SymbolicFieldGeneral? symbolicField, GraphicFieldGeneral? graphicField, ButtonGeneral? button)
     {
+        var catalog = Item.Catalog;
         if (field is not null || graphicField is not null)
         {
-            return Item.Tooltips.TooltipRow(Object.Element, Object.Name) is { } row ? [row] : [];
+            return catalog.Tooltips.TooltipRow(Object.Element, Object.Name) is { } row ? [row] : [];
         }
         if (symbolicField is not null)
         {
-            return SymbolicFieldTexts.TextRows(symbolicField, Object.Name, Item.Strings, Item.Tooltips);
+            return SymbolicFieldTexts.TextRows(symbolicField, Object.Name, catalog.Strings, catalog.Tooltips);
         }
-        return button is not null ? Item.ButtonTexts.TextRows(button, Object.Name, Item.Tooltips) : null;
+        return button is not null ? catalog.ButtonTexts.TextRows(button, Object.Name, catalog.Tooltips) : null;
     }
 
     /// <summary>Пояснение для режимов поля, у которых TIA не записывает события в FWC.</summary>
@@ -126,7 +125,7 @@
     {
         if (field is not null)
         {
-            return field.Tag ?? (field.TagVia is { } via ? $"? ({via})" : "");
+            return TagProcessCells.FormatTag(field.Tag, field.TagVia);
         }
         if (symbolicField is not null)
         {
@@ -137,7 +136,7 @@
             return graphicField.Tag ?? (graphicField.TagVia is { } via ? $"? ({via})" : null);
         }
         return button is { Mode: ButtonMode.TextList or ButtonMode.GraphicList, List: not null }
-            ? Item.ButtonTexts.Tag(button.List)
+            ? Item.Catalog.ButtonTexts.Tag(button.List)
             : null;
     }
 }

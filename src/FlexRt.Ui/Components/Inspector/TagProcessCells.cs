@@ -25,6 +25,11 @@ internal static class TagProcessCells
             Cell(row, columns.IndexOf(TagsTable.DataTypeColumn)));
     }
 
+    /// <summary>Отформатировать имя тега или отметку о неразобранной таблице связи.</summary>
+    /// <returns>Имя тега, <c>? (таблица N)</c> или пустая строка.</returns>
+    public static string FormatTag(string? tag, string? via) =>
+        tag ?? (via is { } source ? $"? ({source})" : "");
+
     /// <summary>Прочитать ячейку, если строка и колонка найдены.</summary>
     /// <returns>Значение ячейки или пустая строка.</returns>
     private static ReportCell Cell(ReportCell[] row, int index) => index >= 0 ? row[index] : "";

@@ -977,7 +977,8 @@
     overflow: visible;
 }
 
-.styles-designs .object-row-label {
+.styles-designs .object-row-label,
+.datetime-format .object-row-label {
     width: 160px;
 }
 

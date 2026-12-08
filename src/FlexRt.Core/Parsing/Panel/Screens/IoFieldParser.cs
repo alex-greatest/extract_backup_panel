@@ -15,26 +15,8 @@ namespace FlexRt.Parsing.Panel.Screens;
 /// </summary>
 public static class IoFieldParser
 {
-    /// <summary>Таблица полей Input и Input/output.</summary>
-    private const string InTable = "VIEW_IN";
-
-    /// <summary>Таблица полей Output (в ней же Text field и Symbolic I/O field — с другим кодом типа).</summary>
-    private const string OutTable = "VIEW_OUT";
-
-    /// <summary>
-    /// u32 код типа объекта от конца ссылок: <see cref="InKind"/>, <see cref="OutKind"/>; у Text field
-    /// <c>0x98C000</c>, у Symbolic I/O field <c>0x88C000</c> (наблюдение: 477 объектов A603A0097 и копии Project1).
-    /// </summary>
-    private const int KindOffset = 0x10;
-
     /// <summary>i32 порядок обхода VIEW_IN от конца ссылок; перестановка 1/2 в редакторе TP700 V21, 2026-11-15.</summary>
     private const int TabOrderOffset = 0x0c;
-
-    /// <summary>Код I/O field в VIEW_IN.</summary>
-    private const long InKind = 0x5DC000;
-
-    /// <summary>Код I/O field в VIEW_OUT.</summary>
-    private const long OutKind = 0x5CC000;
 
     /// <summary>
     /// u32 размер блока от <see cref="BlockOffset"/> до конца ссылок на стили (растёт с длиной Units; наблюдение на
@@ -56,14 +38,8 @@ public static class IoFieldParser
     /// <summary>Число ссылок на стили перед <see cref="StyleMark"/>.</summary>
     private const int StyleCount = 3;
 
-    /// <summary>u32 код формата (Display format).</summary>
-    private const int FormatOffset = 0x20;
-
     /// <summary>u16 знаков после запятой (за ним u16, наблюдение: всегда 3).</summary>
     private const int DecimalsOffset = 0x24;
-
-    /// <summary>У VIEW_IN: u16 режим — <c>0xFFFF</c> Input/output, 0 — Input; за ним поля формата.</summary>
-    private const int InModeOffset = 0x2c;
 
     /// <summary>Начало полей формата у VIEW_IN: за словом режима.</summary>
     private const int InPatternOffset = 0x2e;
@@ -94,17 +70,39 @@ public static class IoFieldParser
 
     /// <summary>
     /// Прочитать I/O field всех объектов экранов в <see cref="FwxDocument.IoFields"/>. Разбирается после
-    /// <see cref="ScreenObjectParser"/>; элемент читается один раз (объект шаблона — на многих экранах). Элемент VIEW_IN
-    /// или VIEW_OUT с другим кодом типа (Text field и т. п.) пропускается без сообщения. Сбой элемента поля или его
-    /// стиля — предупреждение с таблицей и смещением, поля нет (объект остаётся рамкой).
+    /// <see cref="ScreenObjectParser"/> и <see cref="DateTimeFieldGeneralParser"/>; элемент читается один раз (объект
+    /// шаблона — на многих экранах). Элементы VIEW_IN и VIEW_OUT с другим кодом типа (Text field и т. п.) и распознанные
+    /// Date/time field пропускаются без сообщения. Сбой элемента поля или его стиля — предупреждение с таблицей и
+    /// смещением, поля нет (объект остаётся рамкой).
     /// </summary>
     public static void Parse(FwxDocument doc)
     {
-        foreach (var o in doc.ScreenObjects.Where(o => o.Table is InTable or OutTable).DistinctBy(o => o.Element))
+        var inTable = doc.FindTable(ViewFieldLayout.InTable);
+        var outTable = doc.FindTable(ViewFieldLayout.OutTable);
+        if (inTable is null && outTable is null)
         {
+            return;
+        }
+        var timerTable = doc.FindTable(TimerLinkReader.Table);
+        var dateTimeElements = doc.DateTimeFields.Count > 0
+            ? doc.DateTimeFields.Select(f => f.Element).ToHashSet()
+            : null;
+        foreach (var o in doc.ScreenObjects
+                     .Where(o => o.Table is ViewFieldLayout.InTable or ViewFieldLayout.OutTable)
+                     .DistinctBy(o => o.Element))
+        {
+            if (dateTimeElements?.Contains(o.Element) == true)
+            {
+                continue;
+            }
+            var table = o.Table == ViewFieldLayout.InTable ? inTable : outTable;
+            if (table is null)
+            {
+                continue;
+            }
             try
             {
-                if (ReadRecord(doc, o) is { } field)
+                if (ReadRecord(doc, o, table, timerTable) is { } field)
                 {
                     doc.IoFields.Add(field);
                 }
@@ -116,12 +114,11 @@ public static class IoFieldParser
         }
     }
 
-    /// <summary>Прочитать элемент объекта: I/O field или <c>null</c>, если код типа другой.</summary>
+    /// <summary>Прочитать элемент объекта: I/O field или <c>null</c>, если код типа другой либо это Date/time field.</summary>
     /// <returns>Поле; не I/O field — <c>null</c>.</returns>
     /// <exception cref="FwxFormatException">Элемент или его стиль не сходятся.</exception>
-    private static IoField? ReadRecord(FwxDocument doc, ScreenObject o)
+    private static IoField? ReadRecord(FwxDocument doc, ScreenObject o, TocEntry table, TocEntry? timerTable)
     {
-        var table = doc.FindTable(o.Element.Table)!;
         var item = ElementLink.Item(doc, table, o.Element.Index);
         var b = doc.Binary;
         var body = NamedElement.TryBodyOffset(b, item);
@@ -129,21 +126,31 @@ public static class IoFieldParser
         {
             return null;
         }
-        var kind = b.D4(item.Offset + e + KindOffset);
-        var isIn = o.Table == InTable;
-        if (kind != (isIn ? InKind : OutKind))
+        var isIn = o.Table == ViewFieldLayout.InTable;
+        if (b.D4(item.Offset + e + ViewFieldLayout.KindOffset) != (isIn ? ViewFieldLayout.InKind : ViewFieldLayout.OutKind))
         {
             return null;
         }
-        return ReadField(doc, o, table, item, e, isIn);
+        if (isIn && DateTimeFieldGeneralParser.IsDateTimeIn(b, item, e))
+        {
+            return null;
+        }
+        var links = NamedElement.TryReferences(b, item) ?? [];
+        if (!isIn && DateTimeFieldGeneralParser.IsDateTimeOut(doc, item, e, links, timerTable))
+        {
+            return null;
+        }
+        return ReadField(doc, o, table, item, e, links);
     }
 
     /// <summary>Прочитать свойства распознанного I/O field.</summary>
     /// <returns>Поле с форматированием, стилями и ссылками.</returns>
     /// <exception cref="FwxFormatException">Элемент или его стиль не сходятся.</exception>
-    private static IoField ReadField(FwxDocument doc, ScreenObject o, TocEntry table, TableItem item, long e, bool isIn)
+    private static IoField ReadField(
+        FwxDocument doc, ScreenObject o, TocEntry table, TableItem item, long e, IReadOnlyList<VarReference> links)
     {
         var b = doc.Binary;
+        var isIn = o.Table == ViewFieldLayout.InTable;
         var who = $"запись {item.Index + 1}: объект {o.Name}";
         var pattern = e + (isIn ? InPatternOffset : OutPatternOffset);
         var unit = pattern + (isIn ? InUnitOffset : OutUnitOffset);
@@ -155,16 +162,15 @@ public static class IoFieldParser
             throw new FwxFormatException(table.Name, item.Offset, $"{who}: метка стилей I/O field не на месте");
         }
         var p = item.Offset;
-        var links = NamedElement.TryReferences(b, item) ?? [];
         var tag = IoFieldTagReader.Read(doc, links);
         var (limits, flashOnLimit) = FieldLimitsReader.Read(doc, links, who);
         return new IoField(
             o.Element,
-            !isIn ? IoFieldMode.Output : b.D2(p + e + InModeOffset) != 0 ? IoFieldMode.InputOutput : IoFieldMode.Input,
+            !isIn ? IoFieldMode.Output : b.D2(p + e + ViewFieldLayout.InModeOffset) != 0 ? IoFieldMode.InputOutput : IoFieldMode.Input,
             tag.Name,
             tag.Via,
             tag.Type,
-            (int)b.D4(p + e + FormatOffset),
+            (int)b.D4(p + e + ViewFieldLayout.FormatOffset),
             b.D2(p + e + DecimalsOffset),
             b.D2(p + pattern),
             b.D2(p + pattern + SignedOffset) != 0,

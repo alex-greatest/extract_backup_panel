@@ -112,7 +112,7 @@ public sealed class IoFieldRunTests
         Assert.Equal([$"VIEW_IN @ 0x{item.Offset:X}: запись 1: объект I/O field_1: метка стилей I/O field не на месте"], doc.Warnings);
         Assert.Contains(doc.ScreenObjects, o => o.Name == "I/O field_1");
         Assert.DoesNotContain(doc.IoFields, f => f.Element.Index == 0 && doc.FindTable(f.Element.Table)!.Name == "VIEW_IN");
-        Assert.Equal(3, doc.IoFields.Count);
+        Assert.Single(doc.IoFields);
     }
 
     /// <summary>
@@ -129,7 +129,7 @@ public sealed class IoFieldRunTests
         var warning = Assert.Single(doc.Warnings);
         Assert.StartsWith("PS_Fill_Color @ 0x", warning);
         Assert.EndsWith("объект I/O field_1 ссылается на элемент 32768, а элементов 8", warning);
-        Assert.Equal(3, doc.IoFields.Count);
+        Assert.Single(doc.IoFields);
     }
 
     /// <summary>Шрифт против XML: размер, Bold, Italic, Underline; имя — кроме шага <see cref="FontMismatchStep"/>.</summary>

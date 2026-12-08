@@ -21,7 +21,7 @@ public static class FwxReader
     /// SYSMSGHANDLER, MSG_NUMHANDLER, MSG_NUMEVENT, AREAPTR, MSG_ANALOGHANDL, MSG_ANALOGCREAT,
     /// MSG_ANALOG_OBSE, RECMSG, ARCHIVES, MSG_LOGGER, FUNC_SEND_EMAIL, SCREEN, LIMIT, ADAPTVALUECHANG, GUI,
     /// VIEW_DYN, каталог имён VB-скриптов (FUNC_COMMONSCRI), события экранов (FUNC_LIST, ADAPTDEMULTIPLE, FUNC_*),
-    /// объекты экранов (VIEW_*), I/O field со стилями
+    /// объекты экранов (VIEW_*), поля даты и времени (VIEW_IN, VIEW_OUT), I/O field со стилями
     /// (PS_BorderedShap, PS_Text, PS_Fill_Color, FONT), анимации полей (SYMB, LIMIT, VIEW_DARK, VIEW_MOVE_ADAPT),
     /// General кнопок (VIEW_BUTTONS, VIEW_STATEBUTTO), символических полей (VIEW_COMBOBOX, VIEW_OUT, VIEW_STATEBUTTO, SYMB)
     /// и графических полей (VIEW_OCX, VIEW_STATEBUTTO, SYMB),
@@ -61,16 +61,9 @@ public static class FwxReader
         // только после ScreenParser: элемент VIEW_DYN выбирается по ссылке записи Overview из doc.Screens
         TryParse(doc, ViewDynParser.Parse);
         TryParse(doc, ScriptNameCatalogReader.Parse);
-        // только после ScreenParser: события читаются по ссылкам записей из doc.Screens
+        // только после ScreenParser: события и объекты читаются по ссылкам записей из doc.Screens
         TryParse(doc, ScreenEventParser.Parse);
-        // только после ScreenParser: объекты читаются по спискам записей из doc.Screens
-        TryParse(doc, ScreenObjectParser.Parse);
-        // только после ScreenObjectParser: поля читаются по элементам из doc.ScreenObjects
-        TryParse(doc, IoFieldParser.Parse);
-        TryParse(doc, SymbolicFieldGeneralParser.Parse);
-        TryParse(doc, GraphicFieldGeneralParser.Parse);
-        TryParse(doc, ButtonGeneralParser.Parse);
-        TryParse(doc, ScreenObjectAnimationParser.Parse);
+        ParseScreenObjects(doc);
         TryParse(doc, InfoHandlerParser.Parse);
         TryParse(doc, UserGroupParser.Parse);
         TryParse(doc, PictureParser.Parse);
@@ -78,6 +71,18 @@ public static class FwxReader
         TryParse(doc, TiledPictureParser.Parse);
         TableLayoutCheck.Run(doc);
         return doc;
+    }
+
+    /// <summary>Разобрать объекты экранов, поддерживаемые типы полей и кнопок, а также их анимации.</summary>
+    private static void ParseScreenObjects(FwxDocument doc)
+    {
+        TryParse(doc, ScreenObjectParser.Parse);
+        TryParse(doc, DateTimeFieldGeneralParser.Parse);
+        TryParse(doc, IoFieldParser.Parse);
+        TryParse(doc, SymbolicFieldGeneralParser.Parse);
+        TryParse(doc, GraphicFieldGeneralParser.Parse);
+        TryParse(doc, ButtonGeneralParser.Parse);
+        TryParse(doc, ScreenObjectAnimationParser.Parse);
     }
 
     /// <summary>

@@ -16,16 +16,20 @@
                 <IoFieldGeneralProperties Field="field" PlcTag="_processCells.PlcTag" Address="_processCells.Address"
                                           DataType="_processCells.DataType" />
                 break;
-            case General when SymbolicField is { } symbolicField && Strings is { } strings:
+            case General when SymbolicField is { } symbolicField:
                 <SymbolicFieldGeneralProperties Field="symbolicField" PlcTag="_processCells.PlcTag" Address="_processCells.Address"
-                                                DataType="_processCells.DataType" Strings="strings" Language="Language" />
+                                                DataType="_processCells.DataType" Strings="Catalog.Strings" Language="Language" />
                 break;
-            case General when GraphicField is { } graphicField && ButtonTexts is { } pictureTexts:
-                <GraphicFieldGeneralProperties Field="graphicField" Texts="pictureTexts" PlcTag="_processCells.PlcTag"
+            case General when GraphicField is { } graphicField:
+                <GraphicFieldGeneralProperties Field="graphicField" Texts="Catalog.ButtonTexts" PlcTag="_processCells.PlcTag"
                                                Address="_processCells.Address" DataType="_processCells.DataType" Language="Language" />
                 break;
-            case General when Button is { } button && ButtonTexts is { } texts:
-                <ButtonGeneralProperties Button="button" Texts="texts" Language="Language" />
+            case General when DateTimeField is { } dateTimeField:
+                <DateTimeFieldGeneralProperties Field="dateTimeField" PlcTag="_processCells.PlcTag"
+                                                Address="_processCells.Address" DataType="_processCells.DataType" />
+                break;
+            case General when Button is { } button:
+                <ButtonGeneralProperties Button="button" Texts="Catalog.ButtonTexts" Language="Language" />
                 break;
             case General when IsButton:
                 <div class="muted">@NotParsed</div>
@@ -203,6 +207,10 @@
     private static readonly string[] GraphicSections =
         [General, Appearance, Layout, Flashing, Limits, Miscellaneous, Security];
 
+    /// <summary>Разделы поля даты и времени в порядке Property list в TIA.</summary>
+    private static readonly string[] DateTimeSections =
+        [General, Appearance, Layout, TextFormat, Flashing, StylesDesigns, Miscellaneous, Security];
+
     /// <summary>Разделы кнопки в порядке свойств TIA.</summary>
     private static readonly string[] ButtonSections =
         [General, Appearance, FillPattern, Design, Layout, TextFormat, Flashing, StylesDesigns, Miscellaneous, Security];
@@ -221,36 +229,23 @@
     /// <summary>Ячейки тега с листа «Теги» для секции Process выбранного поля.</summary>
     private (ReportCell PlcTag, ReportCell Address, ReportCell DataType) _processCells = ("", "", "");
 
+    /// <summary>Последний лист «Теги», по которому искались ячейки Process.</summary>
+    private ReportTable? _lastTags;
+
+    /// <summary>Последнее имя тега, по которому искались ячейки Process.</summary>
+    private string? _lastTag;
+
+    /// <summary>Справочник разобранных объектов открытой панели.</summary>
+    [Parameter, EditorRequired]
+    public ScreenObjectCatalog Catalog { get; set; } = null!;
+
     /// <summary>Объект, выбранный на холсте: имя, таблица, положение.</summary>
     [Parameter, EditorRequired]
     public ScreenObject Object { get; set; } = null!;
 
-    /// <summary>General кнопки; неподтверждённый вид или другой объект — null.</summary>
-    [Parameter] public ButtonGeneral? Button { get; set; }
-
-    /// <summary>Тексты и имена файлов картинок General кнопки.</summary>
-    [Parameter] public ButtonTexts? ButtonTexts { get; set; }
-
-    /// <summary>General выбранного символического поля.</summary>
-    [Parameter] public SymbolicFieldGeneral? SymbolicField { get; set; }
-
-    /// <summary>General выбранного графического поля.</summary>
-    [Parameter] public GraphicFieldGeneral? GraphicField { get; set; }
-
-    /// <summary>Строки подписей на языках панели.</summary>
-    [Parameter] public LanguageStrings? Strings { get; set; }
-
-    /// <summary>I/O field объекта; объект другого типа — <c>null</c>.</summary>
-    [Parameter]
-    public IoField? Field { get; set; }
-
     /// <summary>Язык шрифта поля; null — первый шрифт, как при выборе всех языков.</summary>
     [Parameter]
     public int? Language { get; set; }
-
-    /// <summary>Tooltip поля или кнопки на выбранном языке.</summary>
-    [Parameter]
-    public string? Tooltip { get; set; }
 
     /// <summary>
     /// Таблица листа «Теги» открытой панели (с данными ПЛК, если их выбрали): из неё PLC tag, Address и Data type тега поля;
@@ -259,20 +254,46 @@
     [Parameter]
     public ReportTable? Tags { get; set; }
 
-    /// <summary>Найти PLC tag, Address и Data type тега поля на листе «Теги» один раз на смену объекта или листа.</summary>
+    /// <summary>I/O field объекта; объект другого типа — <c>null</c>.</summary>
+    private IoField? Field => Catalog.Fields.GetValueOrDefault(Object.Element);
+
+    /// <summary>General кнопки; неподтверждённый вид или другой объект — <c>null</c>.</summary>
+    private ButtonGeneral? Button => Catalog.Buttons.GetValueOrDefault(Object.Element);
+
+    /// <summary>General выбранного символического поля.</summary>
+    private SymbolicFieldGeneral? SymbolicField => Catalog.SymbolicFields.GetValueOrDefault(Object.Element);
+
+    /// <summary>General выбранного графического поля.</summary>
+    private GraphicFieldGeneral? GraphicField => Catalog.GraphicFields.GetValueOrDefault(Object.Element);
+
+    /// <summary>General выбранного поля даты и времени.</summary>
+    private DateTimeFieldGeneral? DateTimeField => Catalog.DateTimeFields.GetValueOrDefault(Object.Element);
+
+    /// <summary>Tooltip поля или кнопки на выбранном языке.</summary>
+    private string? Tooltip => Catalog.Tooltips.Text(Object.Element, Language);
+
+    /// <summary>Найти PLC tag, Address и Data type тега поля на листе «Теги» только при смене тега или листа.</summary>
     protected override void OnParametersSet()
     {
-        _processCells = TagProcessCells.Find(Tags, Field?.Tag ?? SymbolicField?.Tag ?? GraphicField?.Tag);
+        var tag = Field?.Tag ?? SymbolicField?.Tag ?? GraphicField?.Tag ?? DateTimeField?.Tag;
+        if (ReferenceEquals(Tags, _lastTags) && string.Equals(tag, _lastTag, StringComparison.Ordinal))
+        {
+            return;
+        }
+        _lastTags = Tags;
+        _lastTag = tag;
+        _processCells = TagProcessCells.Find(Tags, tag);
     }
 
-    /// <summary>Разделы слева по типу объекта: I/O field, символическое поле, кнопка или прочий объект.</summary>
+    /// <summary>Разделы слева по типу объекта: I/O field, символическое, графическое, дата/время, кнопка или прочий объект.</summary>
     /// <returns>Имена разделов.</returns>
-    private string[] Sections() => (Field, SymbolicField, GraphicField, IsButton) switch
+    private string[] Sections() => (Field, SymbolicField, GraphicField, DateTimeField, IsButton) switch
     {
-        (not null, _, _, _) => FieldSections,
-        (_, not null, _, _) => SymbolicSections,
-        (_, _, not null, _) => GraphicSections,
-        (_, _, _, true) => ButtonSections,
+        (not null, _, _, _, _) => FieldSections,
+        (_, not null, _, _, _) => SymbolicSections,
+        (_, _, not null, _, _) => GraphicSections,
+        (_, _, _, not null, _) => DateTimeSections,
+        (_, _, _, _, true) => ButtonSections,
         _ => ObjectSections
     };
 

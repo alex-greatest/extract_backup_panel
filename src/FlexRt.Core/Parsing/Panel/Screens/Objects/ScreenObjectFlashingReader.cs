@@ -14,12 +14,9 @@ internal static class ScreenObjectFlashingReader
     /// <summary>Промежуточная таблица мигания кнопок и символических полей (TP700 Comfort, V21).</summary>
     private const string AdapterTable = "ADAPTCYCLICCHAN";
 
-    /// <summary>Таблица таймеров.</summary>
-    private const string Table = "TIMER";
-
     /// <summary>
-    /// Второе слово ссылки на TIMER при Flashing Standard (шаг 50). Другое значение — не мигание: у служебных объектов
-    /// <c>HmiScreenItemData</c> VIEW_OUT слово 55, а Flashing в TIA у всех полей A603A0097 — Disabled.
+    /// Второе слово ссылки на TIMER при Flashing Standard (шаг 50). Другое значение — не мигание: у Date/time field
+    /// системного времени слово 55, а Flashing в TIA у всех полей A603A0097 — Disabled.
     /// </summary>
     private const int FlashingWord = 105;
 
@@ -30,48 +27,12 @@ internal static class ScreenObjectFlashingReader
     /// <param name="links">Ссылки элемента в порядке файла.</param>
     /// <returns><c>true</c> — Flashing Standard, иначе Disabled.</returns>
     public static bool HasStandardTimer(FwxDocument doc, TableItem item, long body, IReadOnlyList<VarReference> links) =>
-        FindStandardTimer(doc, item, body, links) is not null;
+        TimerLinkReader.Find(doc, item, body, links, FlashingWord) is not null;
 
     /// <summary>Прочитать Standard графического поля, проверив ссылку на элемент TIMER.</summary>
     /// <returns>Standard, Disabled или null с предупреждением при повреждении ссылки.</returns>
-    public static bool? ReadDirectTimer(FwxDocument doc, TableItem item, long body, IReadOnlyList<VarReference> links, string owner)
-    {
-        if (FindStandardTimer(doc, item, body, links) is not { } target)
-        {
-            return false;
-        }
-        try
-        {
-            _ = ElementLink.Item(doc, target.Table, target.Index, owner);
-            return true;
-        }
-        catch (FwxFormatException error)
-        {
-            doc.Warnings.Add(error.Message);
-            return null;
-        }
-    }
-
-    /// <summary>Найти прямую ссылку Standard по таблице TIMER и роли ссылки.</summary>
-    /// <returns>Таблица и номер элемента или null, если подходящей ссылки нет.</returns>
-    private static (TocEntry Table, int Index)? FindStandardTimer(
-        FwxDocument doc, TableItem item, long body, IReadOnlyList<VarReference> links)
-    {
-        if (doc.FindTable(Table) is not { } timer)
-        {
-            return null;
-        }
-        for (var index = 0; index < links.Count; index++)
-        {
-            var link = links[index];
-            if (link.Table == timer.Id
-                && ReferenceHeader.ReadSecondWord(doc.Binary, item.Offset + body, links.Count - index) == FlashingWord)
-            {
-                return (timer, link.Index);
-            }
-        }
-        return null;
-    }
+    public static bool? ReadDirectTimer(FwxDocument doc, TableItem item, long body, IReadOnlyList<VarReference> links, string owner) =>
+        TimerLinkReader.Read(doc, item, body, links, owner, FlashingWord);
 
     /// <summary>Найти Standard по адаптеру ADAPTCYCLICCHAN. Ошибка адаптера не скрывает остальные свойства объекта.</summary>
     /// <returns>Standard, Disabled или null, если ссылка адаптера повреждена.</returns>
