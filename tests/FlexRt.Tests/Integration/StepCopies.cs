@@ -102,6 +102,9 @@ public static class StepCopies
     /// <summary>Graphic I/O field, General: режимы, теги, списки, номер бита и картинки состояний (TIA V21, TP700).</summary>
     public const string GraphicGeneral = "data/real/steps-graphic-general/results";
 
+    /// <summary>Graphic I/O field, Appearance: фон, рамка, 3D, TILED_PICTURE, прозрачный цвет и фокус (TIA V21, TP700).</summary>
+    public const string GraphicAppearance = "data/real/steps-graphic-appearance/results";
+
     /// <summary>Graphic I/O field, Layout: координаты, размеры и варианты Fit to size (TIA V21, TP700).</summary>
     public const string GraphicLayout = "data/real/steps-graphic-layout/results";
 

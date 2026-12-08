@@ -23,8 +23,7 @@ public static class SymbolicFieldCss
 
     /// <summary>Цвет заливки символического поля или прозрачный фон.</summary>
     /// <returns>CSS свойства background.</returns>
-    public static string Background(ButtonFill? fill) =>
-        fill is null || fill.Transparent ? "background:transparent;" : $"background:{CssColor.Hex(fill.ColorRgb)};";
+    public static string Background(ButtonFill? fill) => ScreenObjectCss.Background(fill);
 
     /// <summary>Рамка символического поля: Solid, Double line и пунктирный вариант (код 3).</summary>
     /// <returns>CSS рамки; при нулевой ширине или отсутствии рамки — пусто.</returns>

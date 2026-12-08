@@ -76,18 +76,29 @@ public sealed class ButtonTexts
     /// <returns>Имя файла, сообщение для непрочитанной картинки или пустая строка без ссылки.</returns>
     public string Picture(VarReference? picture, int? language = null)
     {
-        if (picture is not { } link)
+        if (picture is null)
         {
             return "";
         }
+        return ResolvePicture(picture, language) is { } target
+            ? _pictures.GetValueOrDefault(target, "не прочитано")
+            : "не прочитано";
+    }
+
+    /// <summary>Разрешить прямую ссылку PICTURE или языковой вариант PICTURE_DISPATC для выбранного языка.</summary>
+    /// <returns>Ссылка на запись PICTURE; ссылка отсутствует или вариант языка не найден — null.</returns>
+    public VarReference? ResolvePicture(VarReference? picture, int? language = null)
+    {
+        if (picture is not { } link)
+        {
+            return null;
+        }
         if (!_pictureVariants.TryGetValue(link, out var variants))
         {
-            return _pictures.GetValueOrDefault(link, "не прочитано");
+            return link;
         }
         var selected = SelectedLanguage(language);
-        return selected is { } lcid && variants.TryGetValue(lcid, out var variant)
-            ? _pictures.GetValueOrDefault(variant, "не прочитано")
-            : "не прочитано";
+        return selected is { } lcid && variants.TryGetValue(lcid, out var variant) ? variant : null;
     }
 
     /// <summary>Имя прямого управляющего тега списка.</summary>

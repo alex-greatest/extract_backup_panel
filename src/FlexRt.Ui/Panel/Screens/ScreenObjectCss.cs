@@ -27,6 +27,24 @@ internal static class ScreenObjectCss
     /// <summary>CSS-переменная полупиксельного сдвига центрированной строки глифов.</summary>
     private const string SnapVariable = "--text-snap-x";
 
+    /// <summary>Цвет заливки объекта или прозрачный фон.</summary>
+    /// <returns>CSS свойства background.</returns>
+    public static string Background(ButtonFill? fill) =>
+        fill is null || fill.Transparent ? "background:transparent;" : $"background:{CssColor.Hex(fill.ColorRgb)};";
+
+    /// <summary>Исходная растягиваемая картинка рамки: углы не масштабируются, стороны и центр растягиваются.</summary>
+    /// <returns>CSS девятичастного растягивания TILED_PICTURE.</returns>
+    public static string Skin(ButtonFrame frame, string url) =>
+        $"border-image-source:url('{url}'); border-image-slice:{frame.Top} {frame.Right} {frame.Bottom} {frame.Left} fill;"
+        + $" border-width:{frame.Top}px {frame.Right}px {frame.Bottom}px {frame.Left}px;"
+        + $" border-image-width:{frame.Top}px {frame.Right}px {frame.Bottom}px {frame.Left}px;";
+
+    /// <summary>Размер картинки: растянуть по области или оставить исходные пиксели.</summary>
+    /// <returns>CSS размера картинки.</returns>
+    public static string Picture(bool? stretch) => stretch == false
+        ? "width:auto;height:auto;max-width:none;max-height:none;object-fit:none;"
+        : "width:100%;height:100%;max-width:none;max-height:none;object-fit:fill;";
+
     /// <summary>Рамка внутри объекта: Solid, Double line и при <paramref name="dashed"/> — пунктир (код 3).</summary>
     /// <returns>CSS рамки; при нулевой ширине или отсутствии рамки — пусто.</returns>
     public static string Border(BorderStyle? border, bool dashed = false)

@@ -1,0 +1,79 @@
+@using FlexRt.Model.Panel.Screens
+
+@if (Field.Appearance is { } appearance)
+{
+    <div class="graphic-face" style="@ScreenObjectCss.Background(appearance.Fill)">
+        @if (appearance.BorderWidth > 0 && appearance.Frame is { } frame && Images.Frame(frame) is { } skin)
+        {
+            <div class="button-skin" style="@ScreenObjectCss.Skin(frame, skin)"></div>
+        }
+        else
+        {
+            <div class="graphic-border" style="@GraphicFieldCss.Border(Field)"></div>
+        }
+        @if (_pictureUrl is { } picture)
+        {
+            <div class="graphic-picture-area" style="@GraphicFieldCss.PictureArea(Field)">
+                <img class="graphic-picture" style="@ScreenObjectCss.Picture(Field.StretchPicture)"
+                     src="@picture" alt="" draggable="false" />
+            </div>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>Графическое поле с прочитанным оформлением.</summary>
+    [Parameter, EditorRequired]
+    public GraphicFieldGeneral Field { get; set; } = null!;
+
+    /// <summary>Извлечённые картинки и рамки открытой панели.</summary>
+    [Parameter, EditorRequired]
+    public ButtonImages Images { get; set; } = null!;
+
+    /// <summary>Выбранный язык Runtime для многоязычных картинок; null — первый язык.</summary>
+    [Parameter]
+    public int? Language { get; set; }
+
+    /// <summary>Data-URL выбранной картинки поля; картинки нет — null.</summary>
+    private string? _pictureUrl;
+
+    /// <summary>Поле прошлой отрисовки для пропуска лишних пересчётов при выборе объекта и масштабировании.</summary>
+    private GraphicFieldGeneral? _lastField;
+
+    /// <summary>Кеш картинок прошлой отрисовки.</summary>
+    private ButtonImages? _lastImages;
+
+    /// <summary>Язык прошлой отрисовки.</summary>
+    private int? _lastLanguage;
+
+    /// <summary>Нужно ли перерисовать компонент после последнего обновления параметров.</summary>
+    private bool _shouldRender = true;
+
+    /// <summary>Выбрать картинку и применить прозрачный цвет при смене поля или языка.</summary>
+    protected override void OnParametersSet()
+    {
+        var sameSource = ReferenceEquals(Field, _lastField) && ReferenceEquals(Images, _lastImages);
+        if (sameSource && Language == _lastLanguage)
+        {
+            _shouldRender = false;
+            return;
+        }
+        _lastField = Field;
+        _lastImages = Images;
+        _lastLanguage = Language;
+        var nextUrl = Field.Appearance is { } appearance
+            ? Images.Picture(GraphicFieldCss.SamplePicture(Field), Language, GraphicFieldCss.TransparentRgb(appearance))
+            : null;
+        if (sameSource && string.Equals(nextUrl, _pictureUrl, StringComparison.Ordinal))
+        {
+            _shouldRender = false;
+            return;
+        }
+        _pictureUrl = nextUrl;
+        _shouldRender = true;
+    }
+
+    /// <summary>Перерисовывать только при изменении входных параметров.</summary>
+    /// <returns><c>true</c>, если параметры изменились с прошлой отрисовки.</returns>
+    protected override bool ShouldRender() => _shouldRender;
+}

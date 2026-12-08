@@ -40,10 +40,7 @@ public static class ButtonCss
 
     /// <summary>Исходная растягиваемая картинка рамки: углы не масштабируются, стороны и центр растягиваются.</summary>
     /// <returns>CSS девятичастного растягивания TILED_PICTURE.</returns>
-    public static string Skin(ButtonFrame frame, string url) =>
-        $"border-image-source:url('{url}'); border-image-slice:{frame.Top} {frame.Right} {frame.Bottom} {frame.Left} fill;"
-        + $" border-width:{frame.Top}px {frame.Right}px {frame.Bottom}px {frame.Left}px;"
-        + $" border-image-width:{frame.Top}px {frame.Right}px {frame.Bottom}px {frame.Left}px;";
+    public static string Skin(ButtonFrame frame, string url) => ScreenObjectCss.Skin(frame, url);
 
     /// <summary>Область графической подписи внутри рамки: поля и выравнивание из PS_Position.</summary>
     /// <returns>CSS положения и flex-выравнивания.</returns>
@@ -62,9 +59,7 @@ public static class ButtonCss
 
     /// <summary>Размер графической подписи: растянуть по области или оставить исходные пиксели.</summary>
     /// <returns>CSS размера картинки.</returns>
-    public static string Picture(bool? stretch) => stretch == false
-        ? "width:auto;height:auto;max-width:none;max-height:none;object-fit:none;"
-        : "width:100%;height:100%;max-width:none;max-height:none;object-fit:fill;";
+    public static string Picture(bool? stretch) => ScreenObjectCss.Picture(stretch);
 
     /// <summary>Рамка без картинки: рисуются только подтверждённые Solid и Double line.</summary>
     /// <returns>CSS внутренних линий; стиль пунктиров без исходной картинки не угадывается.</returns>

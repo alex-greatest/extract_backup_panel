@@ -43,7 +43,7 @@ public static class ScreenItems
         var tooltips = new ScreenObjectTooltips(doc);
         var buttons = doc.Buttons.ToDictionary(b => b.Element);
         var buttonTexts = new ButtonTexts(doc);
-        var buttonImages = new ButtonImages(doc);
+        var buttonImages = new ButtonImages(doc, buttonTexts);
         var symbolicFields = doc.SymbolicFields.ToDictionary(field => field.Element);
         var graphicFields = doc.GraphicFields.ToDictionary(field => field.Element);
         var strings = LanguageStrings.Of(doc);

@@ -66,14 +66,21 @@ internal static class GraphicFieldAppearanceReader
     private static GraphicFieldAppearance ReadState(FwxDocument doc, TocEntry table, TableItem item, long body)
     {
         // Слоты FwdButtonLean: +0x31 рамка Normal, +0x39 заливка Normal, +0x51 общий фокус.
-        var border = ReadStyle(doc, table, item, body + 0x31, BorderStyleReader.Table, BorderStyleReader.Read);
+        var borderLink = ReadStyleLink(doc, table, item, body + 0x31, BorderStyleReader.Table);
+        var border = borderLink is { } link
+            ? ButtonDataReader.ReadValue(doc, () => BorderStyleReader.Read(doc, link.Target, link.Index, Owner), null)
+            : null;
+        var frame = borderLink is { } frameLink && border is { Width: > 0 }
+            ? ButtonDataReader.ReadValue(doc, () => ButtonAppearanceStyleReader.ReadFrame(doc, frameLink.Target, frameLink.Index, Owner), null)
+            : null;
         return new GraphicFieldAppearance
         {
             BorderWidth = border?.Width,
             Border3D = border?.EdgeStyle switch { 1 => false, 3 => true, _ => null },
             BorderColorRgb = border?.ColorRgb,
             Fill = ReadStyle(doc, table, item, body + 0x39, FillStyleReader.Table, FillStyleReader.ReadWithTransparency),
-            Focus = ReadStyle(doc, table, item, body + 0x51, ButtonFocusReader.Table, ButtonFocusReader.Read)
+            Focus = ReadStyle(doc, table, item, body + 0x51, ButtonFocusReader.Table, ButtonFocusReader.Read),
+            Frame = frame
         };
     }
 
@@ -81,7 +88,14 @@ internal static class GraphicFieldAppearanceReader
     /// <returns>Прочитанный стиль или null при повреждении ссылки или элемента.</returns>
     private static T? ReadStyle<T>(FwxDocument doc, TocEntry table, TableItem item, long offset, string name,
         Func<FwxDocument, TocEntry, int, string, T> read) where T : class =>
-        ButtonDataReader.ReadValue(doc, () =>
+        ReadStyleLink(doc, table, item, offset, name) is { } link
+            ? ButtonDataReader.ReadValue<T?>(doc, () => read(doc, link.Target, link.Index, Owner), null)
+            : null;
+
+    /// <summary>Прочитать и проверить ссылку на таблицу стиля; при ошибке сохранить предупреждение.</summary>
+    /// <returns>Целевая таблица и индекс элемента либо null при повреждении ссылки.</returns>
+    private static (TocEntry Target, int Index)? ReadStyleLink(FwxDocument doc, TocEntry table, TableItem item, long offset, string name) =>
+        ButtonDataReader.ReadValue<(TocEntry Target, int Index)?>(doc, () =>
         {
             var position = item.Offset + offset;
             if (offset > item.Length - 4)
@@ -94,6 +108,6 @@ internal static class GraphicFieldAppearanceReader
             {
                 throw new FwxFormatException(table.Name, position, $"ссылка на {name} графического поля не разобрана (Id 0x{link.Table:X})");
             }
-            return read(doc, target, link.Index, Owner);
+            return (target, link.Index);
         }, null);
 }

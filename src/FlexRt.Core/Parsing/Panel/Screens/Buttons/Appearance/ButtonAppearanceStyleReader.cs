@@ -46,7 +46,7 @@ internal static class ButtonAppearanceStyleReader
             border,
             ButtonDataReader.ReadValue(doc, () => ReadGradient(doc, table, item, FirstGradientOffset), null),
             ButtonDataReader.ReadValue(doc, () => ReadGradient(doc, table, item, SecondGradientOffset), null),
-            ButtonDataReader.ReadValue(doc, () => ReadFrame(doc, table, item), null));
+            ButtonDataReader.ReadValue(doc, () => ReadFrame(doc, table, item, "рамка кнопки"), null));
     }
 
     /// <summary>Прочитать скомпилированный переход; ширина 0 не различает выключение и нулевой отступ редактора.</summary>
@@ -62,18 +62,27 @@ internal static class ButtonAppearanceStyleReader
             : throw new FwxFormatException(table.Name, p, $"направление градиента кнопки 0x{direction:X} не разобрано");
     }
 
+    /// <summary>Прочитать картинку рамки из подтверждённой записи PS_BorderedShap длиной 0x50.</summary>
+    /// <returns>Параметры TILED_PICTURE; другая длина или ссылки нет — null.</returns>
+    /// <exception cref="FwxFormatException">Элемент, ссылка или заголовок TILED_PICTURE повреждены.</exception>
+    public static ButtonFrame? ReadFrame(FwxDocument doc, TocEntry table, int index, string owner)
+    {
+        var item = ElementLink.Item(doc, table, index, owner);
+        return item.Length == ExtendedStyleSize ? ReadFrame(doc, table, item, owner) : null;
+    }
+
     /// <summary>Прочитать ссылку картинки рамки и её размеры; порядок границ — Left, Top, Right, Bottom.</summary>
     /// <returns>Параметры TILED_PICTURE; ссылки нет — null.</returns>
     /// <exception cref="FwxFormatException">Ссылка или заголовок TILED_PICTURE повреждены.</exception>
-    private static ButtonFrame? ReadFrame(FwxDocument doc, TocEntry table, TableItem item)
+    private static ButtonFrame? ReadFrame(FwxDocument doc, TocEntry table, TableItem item, string owner)
     {
-        var reference = ButtonDataReader.StyleReference(doc, table, item, FrameOffset, "TILED_PICTURE");
+        var reference = ButtonDataReader.StyleReference(doc, table, item, FrameOffset, "TILED_PICTURE", owner: owner);
         if (reference is not { } link)
         {
             return null;
         }
         var target = doc.FindTable(link.Table)!;
-        var picture = StyleElement.Item(doc, target, link.Index, FrameMetricsOffset + FrameMetricsSize, "рамка кнопки");
+        var picture = StyleElement.Item(doc, target, link.Index, FrameMetricsOffset + FrameMetricsSize, owner);
         var p = picture.Offset + FrameMetricsOffset;
         var b = doc.Binary;
         return new ButtonFrame(link.Index, b.D2(p), b.D2(p + 2), b.D2(p + 4), b.D2(p + 6), b.D2(p + 8), b.D2(p + 0x0a));

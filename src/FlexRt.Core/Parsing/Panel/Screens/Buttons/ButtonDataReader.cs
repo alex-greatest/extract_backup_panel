@@ -62,10 +62,11 @@ internal static class ButtonDataReader
     /// <param name="offset">Смещение ссылки от начала записи.</param>
     /// <param name="name">Ожидаемая таблица цели.</param>
     /// <param name="instanceFirst">Порядок InstanceId, ClassId у ссылки FONT после метки подписей.</param>
+    /// <param name="owner">Владелец ссылки для сообщений об ошибках формата.</param>
     /// <returns>Ссылка или null.</returns>
     /// <exception cref="FwxFormatException">Ссылка выходит за запись, таблица цели неверна или номер элемента не существует.</exception>
     public static VarReference? StyleReference(FwxDocument doc, TocEntry table, TableItem item, long offset, string name,
-        bool instanceFirst = false)
+        bool instanceFirst = false, string owner = "оформление кнопки")
     {
         Check(item, offset, 4, table.Name);
         var p = item.Offset + offset;
@@ -77,9 +78,9 @@ internal static class ButtonDataReader
         var target = doc.FindTable(link.Table);
         if (target is null || target.Name != name)
         {
-            throw new FwxFormatException(table.Name, p, $"ссылка оформления кнопки на {name} не разобрана (Id 0x{link.Table:X})");
+            throw new FwxFormatException(table.Name, p, $"ссылка ({owner}) на {name} не разобрана (Id 0x{link.Table:X})");
         }
-        ElementLink.Item(doc, target, link.Index, "оформление кнопки");
+        ElementLink.Item(doc, target, link.Index, owner);
         return link;
     }
 

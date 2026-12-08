@@ -26,4 +26,7 @@ public sealed record GraphicFieldAppearance
 
     /// <summary>Горизонтальная ориентация полосы прокрутки, если направление сохранено.</summary>
     public bool? ScrollBarHorizontal { get; init; }
+
+    /// <summary>Растягиваемая картинка рамки TILED_PICTURE в режиме Two states.</summary>
+    public ButtonFrame? Frame { get; init; }
 }

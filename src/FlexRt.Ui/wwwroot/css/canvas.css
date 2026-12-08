@@ -89,9 +89,10 @@
     transform: translate(var(--io-snap-x, 0), var(--io-snap-y, 0));
 }
 
-/* Кнопка и символическое поле: рамка, заливка и текст рисуются внутри дочерних слоёв. */
+/* Кнопка, символическое и графическое поля: рамка, заливка и содержимое рисуются внутри дочерних слоёв. */
 .screen-object.panel-button,
-.screen-object.symbolic-field {
+.screen-object.symbolic-field,
+.screen-object.graphic-field {
     box-shadow: none;
     background: transparent;
 }
@@ -104,7 +105,10 @@
 .symbolic-face,
 .symbolic-border,
 .symbolic-text,
-.symbolic-arrow {
+.symbolic-arrow,
+.graphic-face,
+.graphic-border,
+.graphic-picture-area {
     position: absolute;
     box-sizing: border-box;
     pointer-events: none;
@@ -116,12 +120,15 @@
 .button-picture-area,
 .button-text,
 .symbolic-face,
-.symbolic-border {
+.symbolic-border,
+.graphic-face,
+.graphic-border {
     inset: 0;
 }
 
 .button-face,
-.symbolic-face {
+.symbolic-face,
+.graphic-face {
     overflow: hidden;
 }
 
@@ -155,15 +162,22 @@
     white-space: pre-wrap;
 }
 
-.button-picture {
+.button-picture,
+.graphic-picture {
     display: block;
     flex: none;
     pointer-events: none;
 }
 
-.button-picture-area {
+.button-picture-area,
+.graphic-picture-area {
     display: flex;
     overflow: hidden;
+}
+
+.graphic-picture-area {
+    justify-content: center;
+    align-items: center;
 }
 
 .symbolic-text {

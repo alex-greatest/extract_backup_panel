@@ -103,4 +103,72 @@ public sealed class GraphicFieldRunTests
         Assert.Equal(hasOff ? FirstPicture : "", pictures.Picture(field.PictureOff));
         Assert.Equal(hasOn ? expectedOnPicture : "", pictures.Picture(field.PictureOn));
     }
+
+    /// <summary>У Two states с ненулевой рамкой читается TILED_PICTURE, при толщине 0 и у VIEW_OCX рамки нет.</summary>
+    [Fact]
+    public void StateFrame_ReadsTiledPictureAndClearsWhenBorderZero()
+    {
+        foreach (var step in new[] { "00_baseline.fwc", "29_thick_3d.fwc" })
+        {
+            var doc = FwxReader.Read(StepCopies.Path(StepCopies.GraphicAppearance, step));
+            Assert.Empty(doc.Warnings);
+            Assert.Equal(5, doc.GraphicFields.Count);
+            foreach (var field in doc.GraphicFields)
+            {
+                Assert.NotNull(field.Appearance);
+                if (field.Mode == GraphicFieldMode.TwoState)
+                {
+                    Assert.NotNull(field.Appearance.Frame);
+                    var frame = field.Appearance.Frame!;
+                    Assert.Contains(doc.Pictures, p => p.Table == "TILED_PICTURE" && p.Index == frame.PictureIndex);
+                }
+                else
+                {
+                    Assert.Null(field.Appearance.Frame);
+                }
+            }
+        }
+        var borderless = FwxReader.Read(StepCopies.Path(StepCopies.GraphicAppearance, "20_border_none.fwc"));
+        Assert.Empty(borderless.Warnings);
+        Assert.All(borderless.GraphicFields.Where(field => field.Mode == GraphicFieldMode.TwoState), field =>
+        {
+            Assert.Equal(0, field.Appearance?.BorderWidth);
+            Assert.Null(field.Appearance?.Frame);
+        });
+    }
+
+    /// <summary>Все 21 графическое поле образца A603A0097 (TP1900 Comfort, TIA V21) читаются без предупреждений.</summary>
+    [Fact]
+    public void A603_ReadsAllGraphicFieldsWithoutWarnings()
+    {
+        var doc = FwxReader.Read(RepositoryPaths.InRepo("samples/a603/pdata.fwc"));
+        Assert.Empty(doc.Warnings);
+        Assert.Equal(21, doc.GraphicFields.Count);
+        var outputs = doc.GraphicFields.Where(field => field.Mode == GraphicFieldMode.Output).ToList();
+        var states = doc.GraphicFields.Where(field => field.Mode == GraphicFieldMode.TwoState).ToList();
+        Assert.Equal(4, outputs.Count);
+        Assert.Equal(17, states.Count);
+        Assert.All(outputs, field =>
+        {
+            Assert.True(field.HasList);
+            Assert.Equal(4, field.Entries?.Count);
+            Assert.True(field.StretchPicture);
+            Assert.NotNull(field.Appearance?.Fill);
+            Assert.False(field.Appearance!.Border3D);
+        });
+        var pictures = new ButtonTexts(doc);
+        Assert.All(states, field =>
+        {
+            Assert.True(field.StretchPicture);
+            Assert.Equal(0, field.Appearance?.BorderWidth);
+            Assert.Null(field.Appearance?.Frame);
+            Assert.NotEmpty(pictures.Picture(field.PictureOff));
+            Assert.NotEmpty(pictures.Picture(field.PictureOn));
+        });
+        var housingObj = Assert.Single(doc.ScreenObjects, obj => obj.Name == "Graphic I/O field_3");
+        var housing = Assert.Single(doc.GraphicFields, field => field.Element == housingObj.Element);
+        Assert.Equal("DB_ST7_Load_HOUSING_Status", housing.Tag);
+        Assert.Equal(0xff0000, housing.Appearance?.Fill?.ColorRgb);
+        Assert.True(housing.Appearance?.Fill?.Transparent);
+    }
 }
