@@ -81,10 +81,12 @@
             case Limits when GraphicField is { } graphicField:
                 <LimitProperties Limits="graphicField.Limits" MissingColors="@NotInFile" />
                 break;
-            case Security when GraphicField is { } graphicField:
-                <SecurityProperties Authorization="graphicField.Authorization" AuthorizationRead="graphicField.AuthorizationRead"
-                                    AllowOperatorControl="graphicField.AllowOperatorControl" Dialog="true"
-                                    Disabled="@(graphicField.Mode is GraphicFieldMode.Output or GraphicFieldMode.TwoState)" />
+            case Security when GraphicField is not null || DateTimeField is not null:
+                <SecurityProperties Authorization="GraphicField?.Authorization ?? DateTimeField?.Authorization"
+                                    AuthorizationRead="@(GraphicField?.AuthorizationRead ?? DateTimeField!.AuthorizationRead)"
+                                    AllowOperatorControl="GraphicField?.AllowOperatorControl ?? DateTimeField?.AllowOperatorControl"
+                                    Dialog="true"
+                                    Disabled="@(GraphicField is { Mode: GraphicFieldMode.Output or GraphicFieldMode.TwoState } || DateTimeField is { Mode: DateTimeFieldMode.Output })" />
                 break;
             case Security when Field is not null || SymbolicField is not null || IsButton:
                 <SecurityProperties Authorization="Field?.Authorization ?? SymbolicField?.Authorization ?? Button?.Authorization"
@@ -112,15 +114,15 @@
             case Layout:
                 <PositionAndSizeProperties Bounds="Object.Bounds" Class="wide" />
                 break;
-            case Flashing when Field is not null || SymbolicField is not null || IsButton:
-                <FlashingProperties Standard="Field?.Flashing ?? SymbolicField?.Flashing ?? Button?.Flashing"
+            case Flashing when Field is not null || SymbolicField is not null || DateTimeField is not null || IsButton:
+                <FlashingProperties Standard="Field?.Flashing ?? SymbolicField?.Flashing ?? DateTimeField?.Flashing ?? Button?.Flashing"
                                     FlashOnLimit="Field?.FlashOnLimit ?? SymbolicField?.FlashOnLimit" />
                 break;
             case Flashing when GraphicField is { } graphicField:
                 <FlashingProperties Standard="graphicField.Flashing" FlashOnLimit="graphicField.FlashOnLimit"
                                     Disabled="@(graphicField.Mode == GraphicFieldMode.TwoState)" />
                 break;
-            case StylesDesigns when Field is not null || SymbolicField is not null || IsButton:
+            case StylesDesigns when Field is not null || SymbolicField is not null || DateTimeField is not null || IsButton:
                 <StylesDesignsProperties />
                 break;
             case Miscellaneous when Field is { } f:
@@ -128,20 +130,20 @@
                     <ObjectRow Name="Tab order" Value="@((ReportCell?)f.TabOrder ?? NotInFile)" />
                 </MiscellaneousProperties>
                 break;
-            case Miscellaneous when IsButton || SymbolicField is not null || GraphicField is not null:
+            case Miscellaneous when IsButton || SymbolicField is not null || GraphicField is not null || DateTimeField is not null:
                 <MiscellaneousProperties ObjectName="@Object.Name" Tooltip="@Tooltip">
                     <ObjectRow Name="Layer" Value="@NotInFile" Disabled="true"
-                               Control="@(GraphicField is null ? ObjectRowControl.Text : ObjectRowControl.Combo)" />
+                               Control="@(GraphicField is not null || DateTimeField is not null ? ObjectRowControl.Combo : ObjectRowControl.Text)" />
                 </MiscellaneousProperties>
                 break;
             case TextFormat when Button is { } button:
                 <TextFormatProperties Font="ButtonFonts.Of(button, Language)" Text="button.Appearance?.Normal.Text"
                                       CenterLabel="Centered" />
                 break;
-            case TextFormat when SymbolicField is { } symbolicField:
-                <TextFormatProperties Font="SymbolicFieldCss.Font(symbolicField.Appearance, Language)"
-                                      Text="symbolicField.Appearance?.Text"
-                                      OrientationDisabled="@(symbolicField.Mode != SymbolicFieldMode.Output)" />
+            case TextFormat when SymbolicField is not null || DateTimeField is not null:
+                <TextFormatProperties Font="SymbolicFieldCss.Font(SymbolicField?.Appearance ?? DateTimeField?.Appearance, Language)"
+                                      Text="(SymbolicField?.Appearance ?? DateTimeField?.Appearance)?.Text"
+                                      OrientationDisabled="@(SymbolicField is { Mode: not SymbolicFieldMode.Output } || DateTimeField is { Mode: not DateTimeFieldMode.Output })" />
                 break;
             case TextFormat when Field is { } f:
                 <TextFormatProperties Font="IoFieldFonts.Of(f, Language)" Text="f.Text"

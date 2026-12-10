@@ -9,6 +9,7 @@
     var button = catalog.Buttons.GetValueOrDefault(Object.Element);
     var symbolicField = catalog.SymbolicFields.GetValueOrDefault(Object.Element);
     var graphicField = catalog.GraphicFields.GetValueOrDefault(Object.Element);
+    var dateTimeField = catalog.DateTimeFields.GetValueOrDefault(Object.Element);
 }
 @* RadzenTabs запоминает содержимое вкладок: при смене объекта вкладки пересоздаются. *@
 <RadzenTabs @key="Object" class="inspector-tabs" SelectedIndex="SelectedIndex" SelectedIndexChanged="SelectedIndexChanged">
@@ -46,7 +47,7 @@
             }
         </RadzenTabsItem>
         <RadzenTabsItem Text="Texts">
-            @if (TextRows(field, symbolicField, graphicField, button) is { } textRows)
+            @if (TextRows(field, symbolicField, graphicField, dateTimeField, button) is { } textRows)
             {
                 <IoFieldTextTable Languages="@catalog.Strings.Languages" Rows="textRows" />
             }
@@ -91,13 +92,17 @@
     [Parameter]
     public EventCallback<string> SectionChanged { get; set; }
 
-    /// <summary>Строки вкладки Texts для полей ввода-вывода и кнопки.</summary>
+    /// <summary>Строки вкладки Texts для полей ввода-вывода, даты и времени и кнопки.</summary>
     /// <returns>Непустые строки текстов либо <c>null</c>, если вкладка для объекта не разобрана.</returns>
     private IReadOnlyList<ObjectTextRow>? TextRows(
-        IoField? field, SymbolicFieldGeneral? symbolicField, GraphicFieldGeneral? graphicField, ButtonGeneral? button)
+        IoField? field,
+        SymbolicFieldGeneral? symbolicField,
+        GraphicFieldGeneral? graphicField,
+        DateTimeFieldGeneral? dateTimeField,
+        ButtonGeneral? button)
     {
         var catalog = Item.Catalog;
-        if (field is not null || graphicField is not null)
+        if (field is not null || graphicField is not null || dateTimeField is not null)
         {
             return catalog.Tooltips.TooltipRow(Object.Element, Object.Name) is { } row ? [row] : [];
         }

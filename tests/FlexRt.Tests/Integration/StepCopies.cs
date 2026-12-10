@@ -123,6 +123,12 @@ public static class StepCopies
     /// <summary>Layout поля даты и времени (Position &amp; size, Margins, FitToLargest) в Output и Input/output (TIA V21, TP700 Comfort).</summary>
     public const string DateTimeLayout = "data/real/steps-datetime-layout/results";
 
+    /// <summary>Text format, Flashing, Styles/Designs, Miscellaneous и Security поля даты и времени в Output и Input/output (TIA V21, TP700 Comfort).</summary>
+    public const string DateTimeProperties = "data/real/steps-datetime-props/results";
+
+    /// <summary>Трёхъязычные шрифты и подсказки поля даты и времени (en-US, de-DE, ru-RU; TIA V21, TP700 Comfort).</summary>
+    public const string DateTimeMultilang = "data/real/steps-datetime-multilang/results";
+
     /// <summary>Папка шаговых копий; её нет — провал теста с сообщением, что копии вне git.</summary>
     /// <param name="folder">Папка копий относительно корня репозитория.</param>
     /// <returns>Абсолютный путь к папке.</returns>

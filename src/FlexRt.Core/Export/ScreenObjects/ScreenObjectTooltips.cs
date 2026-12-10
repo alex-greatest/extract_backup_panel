@@ -20,6 +20,7 @@ public sealed class ScreenObjectTooltips
         var propertyOwners = doc.IoFields.Select(f => f.Element)
             .Concat(doc.SymbolicFields.Select(f => f.Element))
             .Concat(doc.GraphicFields.Select(f => f.Element))
+            .Concat(doc.DateTimeFields.Select(f => f.Element))
             .Concat(doc.ScreenObjects.Where(o => o.Table == "VIEW_BUTTONS").Select(o => o.Element))
             .ToHashSet();
         var buttonOwners = doc.Buttons.Select(button => button.Element).ToHashSet();

@@ -7,10 +7,11 @@ using FlexRt.Parsing.Panel.Screens.Objects.Fields;
 namespace FlexRt.Parsing.Panel.Screens;
 
 /// <summary>
-/// Свойства General, Appearance и Layout поля даты и времени (<see cref="FwxDocument.DateTimeFields"/>): элементы VIEW_IN и
-/// VIEW_OUT с кодами I/O field, отличимые по режиму <c>0x0001</c> в VIEW_IN либо по <c>TIMER (0, 0x37)</c> /
-/// <c>Long date/time format</c> в VIEW_OUT. Сверено с TIA V21 Update 1 (TP700 Comfort) на шагах
-/// <c>data/real/steps-datetime-general/</c>, <c>data/real/steps-datetime-appearance/</c> и <c>data/real/steps-datetime-layout/</c>.
+/// Свойства поля даты и времени (<see cref="FwxDocument.DateTimeFields"/>): элементы VIEW_IN и VIEW_OUT с кодами
+/// I/O field, отличимые по режиму <c>0x0001</c> в VIEW_IN либо по <c>TIMER (0, 0x37)</c> / <c>Long date/time format</c>
+/// в VIEW_OUT. Сверено с TIA V21 Update 1 (TP700 Comfort) на шагах <c>data/real/steps-datetime-general/</c>,
+/// <c>data/real/steps-datetime-appearance/</c>, <c>data/real/steps-datetime-layout/</c>,
+/// <c>data/real/steps-datetime-props/</c> и <c>data/real/steps-datetime-multilang/</c>.
 /// </summary>
 internal static class DateTimeFieldGeneralParser
 {
@@ -150,8 +151,8 @@ internal static class DateTimeFieldGeneralParser
         return format is DateFormat or TimeFormat or DateTimeFormat ? (true, null) : null;
     }
 
-    /// <summary>Собрать свойства General и Appearance уже распознанного Date/time field.</summary>
-    /// <returns>Запись поля с проверенным System time, тегом процесса и оформлением.</returns>
+    /// <summary>Собрать свойства уже распознанного Date/time field: General, Appearance, Flashing и Security.</summary>
+    /// <returns>Запись поля с проверенным System time, тегом процесса, оформлением, миганием и безопасностью.</returns>
     /// <exception cref="FwxFormatException">Код отображения даты и времени отсутствует или неизвестен.</exception>
     private static DateTimeFieldGeneral BuildGeneral(
         FwxDocument doc,
@@ -177,6 +178,7 @@ internal static class DateTimeFieldGeneralParser
         var systemTime = TimerLinkReader.Validate(doc, timer, $"объект {obj.Name}");
         var (tagName, tagVia) = systemTime == false ? ReadTag(doc, links) : (null, null);
         var appearance = FieldStyleBlockReader.ReadThreeLinkBlock(doc, table, item, body, AppearanceOwner);
+        var (authorization, authorizationRead) = ScreenObjectSecurityReader.TryReadAuthorization(doc, links);
         return new DateTimeFieldGeneral(
             obj.Element,
             obj.Table == ViewFieldLayout.InTable ? DateTimeFieldMode.InputOutput : DateTimeFieldMode.Output,
@@ -187,7 +189,11 @@ internal static class DateTimeFieldGeneralParser
         {
             Tag = tagName,
             TagVia = tagVia,
-            Appearance = appearance
+            Appearance = appearance,
+            Flashing = ScreenObjectFlashingReader.ReadViaAdapter(doc, links),
+            Authorization = authorization,
+            AuthorizationRead = authorizationRead,
+            AllowOperatorControl = ScreenObjectSecurityReader.AllowsOperatorControl(binary.D4(item.Offset + body))
         };
     }
 

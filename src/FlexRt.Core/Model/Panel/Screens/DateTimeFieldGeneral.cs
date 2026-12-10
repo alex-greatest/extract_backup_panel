@@ -1,8 +1,8 @@
 namespace FlexRt.Model.Panel.Screens;
 
 /// <summary>
-/// Свойства General, Appearance и Layout поля даты и времени (Date/time field): режим, отображение даты и времени,
-/// длинный формат, системное время, тег процесса, оформление и отступы из таблиц стилей.
+/// Свойства поля даты и времени (Date/time field): режим, отображение даты и времени, длинный формат, системное время,
+/// тег процесса, оформление и отступы из таблиц стилей, мигание и безопасность.
 /// </summary>
 /// <param name="Element">Элемент объекта: Id таблицы и номер элемента.</param>
 /// <param name="Mode">Режим (Type → Mode): Output или Input/output.</param>
@@ -29,4 +29,16 @@ public sealed record DateTimeFieldGeneral(
 
     /// <summary>Оформление поля из таблиц стилей FWC (рамка, текст, заливка, шрифты); не прочитано — null.</summary>
     public FieldAppearance? Appearance { get; init; }
+
+    /// <summary>Режим мигания Standard или Disabled; не прочитан — null.</summary>
+    public bool? Flashing { get; init; }
+
+    /// <summary>Номер права Authorization с нуля; право не задано или не прочитано — null.</summary>
+    public long? Authorization { get; init; }
+
+    /// <summary>Ссылка на право Authorization проверена без ошибки формата.</summary>
+    public bool AuthorizationRead { get; init; }
+
+    /// <summary>Разрешено ли управление оператору; не прочитано — null.</summary>
+    public bool? AllowOperatorControl { get; init; }
 }
