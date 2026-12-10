@@ -1,0 +1,26 @@
+@using FlexRt.Model.Panel.Screens
+
+<PropertyGroup Title="Border">
+    <ObjectRow Name="Width" Value="@((ReportCell?)Border?.Width ?? IoFieldTexts.NotRead)" Control="ObjectRowControl.Spin" />
+    <ObjectRow Name="Style" Value="@StyleText" Control="ObjectRowControl.Combo" />
+    <ObjectRow Name="Color" Value="@RgbText.CellOr(Border?.ColorRgb)" Control="ObjectRowControl.Combo" />
+    <ObjectRow Name="Background color" Value="@RgbText.CellOr(Border?.BackColorRgb)" Control="ObjectRowControl.Combo"
+               Disabled="@(DisableBackColorOnSolid && Border?.EdgeStyle == SolidEdge)" />
+</PropertyGroup>
+
+@code {
+    /// <summary>Код стиля рамки Solid: для него Background color рамки неактивен.</summary>
+    private const int SolidEdge = 1;
+
+    /// <summary>Прочитанная рамка поля; при ошибке чтения — null.</summary>
+    [Parameter]
+    public BorderStyle? Border { get; set; }
+
+    /// <summary>Отформатированное название стиля рамки.</summary>
+    [Parameter, EditorRequired]
+    public string StyleText { get; set; } = "";
+
+    /// <summary>Отключать строку Background color при стиле рамки Solid.</summary>
+    [Parameter]
+    public bool DisableBackColorOnSolid { get; set; }
+}

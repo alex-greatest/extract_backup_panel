@@ -58,10 +58,10 @@ else
     /// <returns>Ячейка свойства.</returns>
     private static ReportCell Number(int? value) => (ReportCell?)value ?? NotRead;
 
-    /// <summary>Цвет текста; у графического режима текстовое оформление неприменимо.</summary>
-    /// <returns>Цвет с образцом либо текст неприменимости или ошибки чтения.</returns>
+    /// <summary>Цвет текста; у чисто графической кнопки ссылка PS_Text в файле отсутствует.</summary>
+    /// <returns>Цвет с образцом, «Нет в файле» или сообщение об ошибке чтения.</returns>
     private ReportCell TextColor(ButtonStateAppearance state) => Button.Mode is ButtonMode.Graphic or ButtonMode.GraphicList
-        ? "не применяется"
+        ? "Нет в файле"
         : Color(state.Text?.ColorRgb);
 
     /// <summary>Стиль рамки; пунктирные варианты с кодом 3 в проверенных FWC не различаются.</summary>

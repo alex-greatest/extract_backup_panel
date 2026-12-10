@@ -93,7 +93,7 @@ internal static class SymbolicFieldSteps
     /// <paramref name="mode"/> и убедиться в отсутствии предупреждений.
     /// </summary>
     /// <returns>Прочитанное оформление объекта шаблона.</returns>
-    public static SymbolicFieldAppearance ReadTemplateAppearance(string fwcPath, string mode)
+    public static FieldAppearance ReadTemplateAppearance(string fwcPath, string mode)
     {
         var (_, field) = ReadTemplateField(fwcPath, mode);
         Assert.NotNull(field.Appearance);

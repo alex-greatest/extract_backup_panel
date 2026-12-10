@@ -632,29 +632,6 @@
     background: radial-gradient(circle, var(--disabled-text) 0 2.5px, var(--disabled-bg) 3px);
 }
 
-.button-fit-unknown {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 6px;
-    min-height: 18px;
-}
-
-.button-fit-mark {
-    box-sizing: border-box;
-    display: grid;
-    place-items: center;
-    width: 13px;
-    height: 13px;
-    border: 1px solid var(--field-border);
-    background: var(--disabled-bg);
-    line-height: 1;
-}
-
-.button-fit-note {
-    color: var(--text-secondary);
-}
-
 /* блоки раздела друг под другом во всю ширину (Text format, как в TIA) */
 .object-stack {
     display: flex;

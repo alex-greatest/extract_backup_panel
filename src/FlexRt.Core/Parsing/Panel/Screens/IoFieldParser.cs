@@ -18,26 +18,6 @@ public static class IoFieldParser
     /// <summary>i32 порядок обхода VIEW_IN от конца ссылок; перестановка 1/2 в редакторе TP700 V21, 2026-11-15.</summary>
     private const int TabOrderOffset = 0x0c;
 
-    /// <summary>
-    /// u32 размер блока от <see cref="BlockOffset"/> до конца ссылок на стили (растёт с длиной Units; наблюдение на
-    /// Project1 и A603A0097).
-    /// </summary>
-    private const int BlockSizeOffset = 0x14;
-
-    /// <summary>Начало блока, размер которого — <see cref="BlockSizeOffset"/>.</summary>
-    private const int BlockOffset = 0x18;
-
-    /// <summary>
-    /// Метка за ссылками на стили, выровненная до кратности 4 (наблюдение: всегда <c>00 FE FF 9F</c>). Ссылки — три по
-    /// 4 байта в конце блока (<see cref="BlockSizeOffset"/>), сразу за текстом Units, поэтому бывают не выровнены:
-    /// u16 Id таблицы (PS_BorderedShap, PS_Text, PS_Fill_Color), u16 номер элемента. За меткой — ссылка на FONT
-    /// (u16 номер элемента, u16 Id таблицы).
-    /// </summary>
-    private const long StyleMark = 0x9FFFFE00;
-
-    /// <summary>Число ссылок на стили перед <see cref="StyleMark"/>.</summary>
-    private const int StyleCount = 3;
-
     /// <summary>u16 знаков после запятой (за ним u16, наблюдение: всегда 3).</summary>
     private const int DecimalsOffset = 0x24;
 
@@ -122,7 +102,7 @@ public static class IoFieldParser
         var item = ElementLink.Item(doc, table, o.Element.Index);
         var b = doc.Binary;
         var body = NamedElement.TryBodyOffset(b, item);
-        if (body is not { } e || e + BlockOffset > item.Length)
+        if (body is not { } e || e + FieldStyleBlockReader.BlockOffset > item.Length)
         {
             return null;
         }
@@ -154,13 +134,14 @@ public static class IoFieldParser
         var who = $"запись {item.Index + 1}: объект {o.Name}";
         var pattern = e + (isIn ? InPatternOffset : OutPatternOffset);
         var unit = pattern + (isIn ? InUnitOffset : OutUnitOffset);
-        var stylesEnd = e + BlockOffset + b.D4(item.Offset + e + BlockSizeOffset);
-        var styles = stylesEnd - StyleCount * 4;
+        var stylesEnd = e + FieldStyleBlockReader.BlockOffset + b.D4(item.Offset + e + FieldStyleBlockReader.BlockSizeOffset);
+        var styles = stylesEnd - FieldStyleBlockReader.StandardLinkCount * 4;
         var mark = (stylesEnd + 3) / 4 * 4;
-        if (unit + 2 > styles || mark + 8 > item.Length || b.D4(item.Offset + mark) != StyleMark)
+        if (unit + 2 > styles || mark + 8 > item.Length || b.D4(item.Offset + mark) != FieldStyleBlockReader.FieldStyleMark)
         {
             throw new FwxFormatException(table.Name, item.Offset, $"{who}: метка стилей I/O field не на месте");
         }
+        var styleLinks = FieldStyleBlockReader.ReadLinks(b, item, styles, FieldStyleBlockReader.StandardLinkCount);
         var p = item.Offset;
         var tag = IoFieldTagReader.Read(doc, links);
         var (limits, flashOnLimit) = FieldLimitsReader.Read(doc, links, who);
@@ -177,9 +158,9 @@ public static class IoFieldParser
             b.D2(p + pattern + LeadingZerosOffset) != 0,
             isIn && b.D2(p + pattern + InHiddenOffset) != 0,
             Unit(b, table, item, unit, styles, who),
-            Read(doc, table, item, styles, BorderStyleReader.Table, who, BorderStyleReader.Read),
-            Read(doc, table, item, styles, TextStyleReader.Table, who, TextStyleReader.Read),
-            Read(doc, table, item, styles, FillStyleReader.Table, who, FillStyleReader.Read),
+            Read(doc, table, item, styleLinks, BorderStyleReader.Table, who, BorderStyleReader.Read),
+            Read(doc, table, item, styleLinks, TextStyleReader.Table, who, TextStyleReader.Read),
+            Read(doc, table, item, styleLinks, FillStyleReader.Table, who, FillStyleReader.Read),
             Font(doc, table, item, mark, who, out var fonts),
             limits,
             ScreenObjectSecurityReader.AllowsOperatorControl(b.D4(p + e)),
@@ -207,8 +188,8 @@ public static class IoFieldParser
     }
 
     /// <summary>
-    /// Прочитать стиль: среди трёх ссылок с <paramref name="styles"/> — та, что ведёт в таблицу с этим именем (по Id таблицы из TOC),
-    /// элемент читает <paramref name="read"/>.
+    /// Прочитать стиль: среди ссылок блока <paramref name="styleLinks"/> — та, что ведёт в таблицу с этим именем
+    /// (по Id таблицы из TOC), элемент читает <paramref name="read"/>.
     /// </summary>
     /// <returns>Стиль.</returns>
     /// <exception cref="FwxFormatException">Ни одна ссылка не ведёт в таблицу с этим именем или элемент стиля не сходится.</exception>
@@ -216,27 +197,13 @@ public static class IoFieldParser
         FwxDocument doc,
         TocEntry table,
         TableItem item,
-        long styles,
+        IReadOnlyList<VarReference> styleLinks,
         string name,
         string who,
-        Func<FwxDocument, TocEntry, int, string, T> read)
-    {
-        foreach (var link in StyleLinks(doc, item, styles))
-        {
-            if (doc.FindTable(link.Table) is { } style && style.Name == name)
-            {
-                return read(doc, style, link.Index, who);
-            }
-        }
-        throw new FwxFormatException(table.Name, item.Offset, $"{who}: нет ссылки на {name}");
-    }
-
-    /// <summary>Три ссылки на стили с <paramref name="styles"/> (от начала элемента): u16 Id таблицы, u16 номер элемента.</summary>
-    /// <returns>Ссылки в порядке файла.</returns>
-    private static IEnumerable<VarReference> StyleLinks(FwxDocument doc, TableItem item, long styles) =>
-        Enumerable.Range(0, StyleCount)
-            .Select(i => item.Offset + styles + i * 4L)
-            .Select(p => new VarReference(doc.Binary.D2(p), doc.Binary.D2(p + 2)));
+        Func<FwxDocument, TocEntry, int, string, T> read) =>
+        FieldStyleBlockReader.FindTableLink(doc, styleLinks, name) is { } match
+            ? read(doc, match.Table, match.Index, who)
+            : throw new FwxFormatException(table.Name, item.Offset, $"{who}: нет ссылки на {name}");
 
     /// <summary>Шрифт: ссылка за меткой — u16 номер элемента, u16 Id таблицы FONT.</summary>
     /// <param name="doc">Документ панели.</param>

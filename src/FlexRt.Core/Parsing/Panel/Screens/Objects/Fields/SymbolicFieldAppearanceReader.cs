@@ -1,6 +1,7 @@
 using FlexRt.Binary;
 using FlexRt.Model.Panel;
 using FlexRt.Model.Panel.Screens;
+using FlexRt.Parsing.Panel.Screens.Buttons;
 using FlexRt.Parsing.Panel.Screens.Styles;
 
 namespace FlexRt.Parsing.Panel.Screens.Objects.Fields;
@@ -17,15 +18,6 @@ internal static class SymbolicFieldAppearanceReader
     /// <summary>Имя владельца для сообщений об ошибках чтения стилей.</summary>
     private const string Owner = "символическое поле";
 
-    /// <summary>u32 размер блока оформления от начала блока.</summary>
-    private const int BlockSizeOffset = 0x14;
-
-    /// <summary>Начало блока оформления от конца ссылок объекта.</summary>
-    private const int BlockOffset = 0x18;
-
-    /// <summary>Метка конца блока оформления у VIEW_COMBOBOX и VIEW_OUT; за ней ссылка на FONT.</summary>
-    private const long FieldStyleMark = 0x9ffffe00;
-
     /// <summary>Метка конца блока оформления у VIEW_STATEBUTTO (TwoState); за ней ссылка на FONT.</summary>
     private const long StateStyleMark = 0x1ffffe00;
 
@@ -41,9 +33,6 @@ internal static class SymbolicFieldAppearanceReader
     /// <summary>Число ссылок в конце блока оформления VIEW_COMBOBOX (PS_Fill_Color, PS_Text, PS_Combo, PS_ScrollIndica).</summary>
     private const int ComboLinkCount = 4;
 
-    /// <summary>Число ссылок в конце блока оформления VIEW_OUT (PS_BorderedShap, PS_Text, PS_Fill_Color).</summary>
-    private const int OutputLinkCount = 3;
-
     /// <summary>Начало TLV-подблоков в записи PS_Combo (после 16-байтного заголовка стиля).</summary>
     private const int ComboTlvOffset = 0x10;
 
@@ -52,108 +41,31 @@ internal static class SymbolicFieldAppearanceReader
 
     /// <summary>Прочитать оформление VIEW_COMBOBOX (Input / Input-output): рамка — в подблоке 0x0000 PS_Combo.</summary>
     /// <returns>Оформление; при повреждении блока оформления — null с предупреждением.</returns>
-    public static SymbolicFieldAppearance? ReadCombo(FwxDocument doc, TocEntry table, TableItem item, long body) =>
-        ReadField(doc, table, item, body, isCombo: true);
+    public static FieldAppearance? ReadCombo(FwxDocument doc, TocEntry table, TableItem item, long body) =>
+        FieldStyleBlockReader.ReadStyleBlock(doc, table, item, body, ComboLinkCount, ComboStyleTable, ReadComboBorder, Owner);
 
     /// <summary>Прочитать оформление VIEW_OUT (Output): три ссылки в конце блока и FONT за меткой 0x9ffffe00.</summary>
     /// <returns>Оформление; при повреждении блока оформления — null с предупреждением.</returns>
-    public static SymbolicFieldAppearance? ReadOutput(FwxDocument doc, TocEntry table, TableItem item, long body) =>
-        ReadField(doc, table, item, body, isCombo: false);
+    public static FieldAppearance? ReadOutput(FwxDocument doc, TocEntry table, TableItem item, long body) =>
+        FieldStyleBlockReader.ReadThreeLinkBlock(doc, table, item, body, Owner);
 
     /// <summary>Прочитать оформление VIEW_STATEBUTTO (TwoState): ссылки Normal из блока 0x3d и FONT за меткой 0x1ffffe00.</summary>
     /// <returns>Оформление; неподтверждённая форма блока — null.</returns>
-    public static SymbolicFieldAppearance? ReadState(FwxDocument doc, TocEntry table, TableItem item, long body)
+    public static FieldAppearance? ReadState(FwxDocument doc, TocEntry table, TableItem item, long body)
     {
         var b = doc.Binary;
-        if (body + BlockOffset + StateBlockSize > item.Length
-            || b.D4(item.Offset + body + BlockSizeOffset) != StateBlockSize
-            || b.D4(item.Offset + body + BlockOffset) != StateStreamVersion)
+        if (body + FieldStyleBlockReader.BlockOffset + StateBlockSize > item.Length
+            || b.D4(item.Offset + body + FieldStyleBlockReader.BlockSizeOffset) != StateBlockSize
+            || b.D4(item.Offset + body + FieldStyleBlockReader.BlockOffset) != StateStreamVersion)
         {
             return null;
         }
         var normal = body + StateNormalOffset;
-        return new SymbolicFieldAppearance(
-            ReadPart(doc, () => ReadSlot(doc, table, item, normal, BorderStyleReader.Table, BorderStyleReader.Read), null),
-            ReadPart(doc, () => ReadSlot(doc, table, item, normal + 4, TextStyleReader.Table, TextStyleReader.Read), null),
-            ReadPart(doc, () => ReadSlot(doc, table, item, normal + 8, FillStyleReader.Table, FillStyleReader.ReadWithTransparency), null),
-            ReadPart(doc, () => ReadFonts(doc, table, item, body + BlockOffset + StateBlockSize, StateStyleMark), []));
-    }
-
-    /// <summary>Прочитать оформление VIEW_COMBOBOX или VIEW_OUT по ссылкам в конце блока и FONT за меткой 0x9ffffe00.</summary>
-    /// <returns>Оформление; при повреждении блока оформления — null с предупреждением.</returns>
-    private static SymbolicFieldAppearance? ReadField(FwxDocument doc, TocEntry table, TableItem item, long body, bool isCombo)
-    {
-        var linkCount = isCombo ? ComboLinkCount : OutputLinkCount;
-        if (TryStyleEnd(doc, table, item, body, linkCount * 4) is not { } stylesEnd)
-        {
-            return null;
-        }
-        var links = ReadLinks(doc.Binary, item, stylesEnd - linkCount * 4, linkCount);
-        var borderTable = isCombo ? ComboStyleTable : BorderStyleReader.Table;
-        Func<FwxDocument, TocEntry, int, string, BorderStyle> readBorder = isCombo ? ReadComboBorder : BorderStyleReader.Read;
-        return new SymbolicFieldAppearance(
-            ReadPart(doc, () => ReadRequired(doc, table, item, links, borderTable, readBorder), null),
-            ReadPart(doc, () => ReadRequired(doc, table, item, links, TextStyleReader.Table, TextStyleReader.Read), null),
-            ReadPart(doc, () => ReadRequired(doc, table, item, links, FillStyleReader.Table, FillStyleReader.ReadWithTransparency), null),
-            ReadPart(doc, () => ReadFonts(doc, table, item, stylesEnd, FieldStyleMark), []));
-    }
-
-    /// <summary>Проверить размер и границы блока оформления и вернуть его конец от начала записи.</summary>
-    /// <returns>Смещение конца блока от начала записи; ошибка формата — null с предупреждением.</returns>
-    private static long? TryStyleEnd(FwxDocument doc, TocEntry table, TableItem item, long body, int minSize)
-    {
-        var p = item.Offset + body;
-        if (body + BlockOffset > item.Length)
-        {
-            AddWarning(doc, new FwxFormatException(table.Name, p + BlockSizeOffset,
-                "блок оформления выходит за границы записи символического поля").Message);
-            return null;
-        }
-        var size = doc.Binary.D4(p + BlockSizeOffset);
-        var end = body + BlockOffset + size;
-        if (size >= minSize && end <= item.Length)
-        {
-            return end;
-        }
-        var reason = size < minSize
-            ? "блок оформления символического поля короче минимального размера"
-            : "блок оформления выходит за границы записи символического поля";
-        AddWarning(doc, new FwxFormatException(table.Name, p + BlockSizeOffset, reason).Message);
-        return null;
-    }
-
-    /// <summary>Прочитать подряд <paramref name="count"/> ссылок на стили (u16 Id таблицы, u16 номер элемента).</summary>
-    /// <returns>Ссылки в порядке файла.</returns>
-    private static VarReference[] ReadLinks(FwxBinary b, TableItem item, long start, int count)
-    {
-        var links = new VarReference[count];
-        for (var i = 0; i < count; i++)
-        {
-            var p = item.Offset + start + i * 4L;
-            links[i] = new VarReference(b.D2(p), b.D2(p + 2));
-        }
-        return links;
-    }
-
-    /// <summary>Найти среди ссылок блока запись таблицы <paramref name="name"/> и прочитать её.</summary>
-    /// <returns>Прочитанный стиль.</returns>
-    /// <exception cref="FwxFormatException">Ссылка на таблицу отсутствует или элемент стиля повреждён.</exception>
-    private static T ReadRequired<T>(
-        FwxDocument doc,
-        TocEntry table,
-        TableItem item,
-        IReadOnlyList<VarReference> links,
-        string name,
-        Func<FwxDocument, TocEntry, int, string, T> read)
-    {
-        foreach (var link in links)
-        {
-            if (doc.FindTable(link.Table) is { } target && target.Name == name)
-            {
-                return read(doc, target, link.Index, Owner);
-            }
-        }
-        throw new FwxFormatException(table.Name, item.Offset, $"запись {item.Index + 1}: у символического поля нет ссылки на {name}");
+        return new FieldAppearance(
+            ButtonDataReader.ReadValue(doc, () => ReadSlot(doc, table, item, normal, BorderStyleReader.Table, BorderStyleReader.Read), null),
+            ButtonDataReader.ReadValue(doc, () => ReadSlot(doc, table, item, normal + 4, TextStyleReader.Table, TextStyleReader.Read), null),
+            ButtonDataReader.ReadValue(doc, () => ReadSlot(doc, table, item, normal + 8, FillStyleReader.Table, FillStyleReader.ReadWithTransparency), null),
+            ButtonDataReader.ReadValue(doc, () => FieldStyleBlockReader.ReadFonts(doc, table, item, body + FieldStyleBlockReader.BlockOffset + StateBlockSize, StateStyleMark, Owner), []));
     }
 
     /// <summary>Прочитать фиксированный слот ссылки Normal у TwoState; пара (0, 0xffff) означает отсутствие стиля.</summary>
@@ -168,7 +80,7 @@ internal static class SymbolicFieldAppearanceReader
         Func<FwxDocument, TocEntry, int, string, T> read) where T : class
     {
         var p = item.Offset + offset;
-        var link = new VarReference(doc.Binary.D2(p), doc.Binary.D2(p + 2));
+        var link = ReferenceHeader.ReadPair(doc.Binary, p);
         if (link is { Table: 0, Index: 0xffff })
         {
             return null;
@@ -206,60 +118,5 @@ internal static class SymbolicFieldAppearanceReader
             pos += size;
         }
         throw new FwxFormatException(table.Name, item.Offset, $"запись {item.Index + 1}: в PS_Combo не найден подблок рамки 0x0000");
-    }
-
-    /// <summary>Прочитать шрифты по ссылке FONT (u16 индекс, u16 Id таблицы) сразу за выровненной меткой блока.</summary>
-    /// <returns>Шрифты по языкам Runtime.</returns>
-    /// <exception cref="FwxFormatException">Метка, ссылка или запись FONT повреждены.</exception>
-    private static IReadOnlyList<LanguageFont> ReadFonts(FwxDocument doc, TocEntry table, TableItem item, long stylesEnd, long expectedMark)
-    {
-        var mark = (stylesEnd + 3) / 4 * 4;
-        if (mark + 8 > item.Length)
-        {
-            throw new FwxFormatException(table.Name, item.Offset + mark, "ссылка на FONT выходит за границы записи символического поля");
-        }
-        var b = doc.Binary;
-        var markOffset = item.Offset + mark;
-        var found = b.D4(markOffset);
-        if (found != expectedMark)
-        {
-            throw new FwxFormatException(table.Name, markOffset,
-                $"метка стилей символического поля 0x{found:X} не совпала с 0x{expectedMark:X}");
-        }
-        var p = markOffset + 4;
-        var index = b.D2(p);
-        var tableId = b.D2(p + 2);
-        if (tableId == 0 && index == 0xffff)
-        {
-            return [];
-        }
-        var fontTable = doc.FindTable(tableId);
-        return fontTable?.Name == FontReader.Table
-            ? FontReader.Read(doc, fontTable, index, Owner)
-            : throw new FwxFormatException(table.Name, p, $"ссылка за стилями символического поля ведёт не на {FontReader.Table}");
-    }
-
-    /// <summary>Прочитать один компонент оформления, записывая ошибку формата в предупреждения без потери остальных.</summary>
-    /// <returns>Прочитанный компонент или <paramref name="missing"/> при ошибке формата.</returns>
-    private static T ReadPart<T>(FwxDocument doc, Func<T> read, T missing)
-    {
-        try
-        {
-            return read();
-        }
-        catch (FwxFormatException error)
-        {
-            AddWarning(doc, error.Message);
-            return missing;
-        }
-    }
-
-    /// <summary>Добавить уникальное предупреждение в документ (одна повреждённая запись стиля может разделяться полями).</summary>
-    private static void AddWarning(FwxDocument doc, string message)
-    {
-        if (!doc.Warnings.Contains(message))
-        {
-            doc.Warnings.Add(message);
-        }
     }
 }

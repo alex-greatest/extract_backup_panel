@@ -1,0 +1,35 @@
+@using FlexRt.Model.Panel.Screens
+
+@if (Field.Appearance is not { } appearance)
+{
+    <div class="muted">Appearance не прочитана</div>
+}
+else
+{
+    var (border, text, fill, _) = appearance;
+    <div class="object-blocks">
+        <div class="object-column">
+            <PropertyGroup Title="Background">
+                <ObjectRow Name="Color" Value="@RgbText.CellOr(fill?.ColorRgb)" Control="ObjectRowControl.Combo"
+                           Disabled="@(fill?.Transparent == true)" />
+                <ObjectRow Name="Fill pattern" Value="@SymbolicFieldTexts.FillPattern(fill)" Control="ObjectRowControl.Combo"
+                           Disabled="@(Field.Mode == DateTimeFieldMode.InputOutput)" />
+                <ObjectRow Name="Corner radius" Value="@((ReportCell?)border?.CornerRadius ?? IoFieldTexts.NotRead)"
+                           Control="ObjectRowControl.Spin" />
+            </PropertyGroup>
+            <PropertyGroup Title="Text">
+                <ObjectRow Name="Color" Value="@RgbText.CellOr(text?.ColorRgb)" Control="ObjectRowControl.Combo" />
+            </PropertyGroup>
+        </div>
+        <div class="object-column">
+            <FieldBorderProperties Border="border" StyleText="@IoFieldTexts.EdgeStyle(border?.EdgeStyle)"
+                                   DisableBackColorOnSolid="true" />
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>Свойства выбранного поля даты и времени.</summary>
+    [Parameter, EditorRequired]
+    public DateTimeFieldGeneral Field { get; set; } = null!;
+}

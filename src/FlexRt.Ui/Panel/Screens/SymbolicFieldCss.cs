@@ -16,7 +16,7 @@ public static class SymbolicFieldCss
 
     /// <summary>Выбрать шрифт на текущем языке Runtime либо первую доступную запись FONT.</summary>
     /// <returns>Шрифт поля; оформление не прочитано или записей FONT нет — null.</returns>
-    public static PanelFont? Font(SymbolicFieldAppearance? appearance, int? language) =>
+    public static PanelFont? Font(FieldAppearance? appearance, int? language) =>
         appearance?.Fonts is [var first, ..]
             ? appearance.Fonts.FirstOrDefault(font => font.Language == language)?.Font ?? first.Font
             : null;
@@ -31,7 +31,7 @@ public static class SymbolicFieldCss
 
     /// <summary>Положение области стрелки выпадающего списка внутри рамки справа.</summary>
     /// <returns>CSS области стрелки.</returns>
-    public static string ArrowArea(SymbolicFieldAppearance appearance, ScreenRect bounds)
+    public static string ArrowArea(FieldAppearance appearance, ScreenRect bounds)
     {
         var border = appearance.Border?.Width ?? 0;
         var width = DropDownWidth(bounds, border);
@@ -42,7 +42,7 @@ public static class SymbolicFieldCss
     /// <summary>Текст внутри рамки: цвет, шрифт, отступы, выравнивание и угол из PS_Text.</summary>
     /// <returns>CSS области текста символического поля.</returns>
     public static string Text(
-        SymbolicFieldAppearance appearance,
+        FieldAppearance appearance,
         ScreenRect bounds,
         PanelFont? font,
         int? width,

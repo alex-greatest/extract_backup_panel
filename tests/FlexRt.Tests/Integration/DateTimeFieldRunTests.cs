@@ -201,19 +201,24 @@ public sealed class DateTimeFieldRunTests
 
     /// <summary>Найти разобранное поле даты и времени по имени экрана и объекта.</summary>
     /// <returns>Запись General поля даты и времени.</returns>
-    private static DateTimeFieldGeneral Field(FwxDocument doc, string screen, string name)
+    internal static DateTimeFieldGeneral Field(FwxDocument doc, string screen, string name)
     {
         var element = Element(doc, screen, name);
         return doc.DateTimeFields.Single(field => field.Element == element);
     }
 
-    /// <summary>Найти элемент объекта экрана по имени экрана и объекта.</summary>
-    /// <returns>Ссылка на элемент таблицы VIEW_*.</returns>
-    private static VarReference Element(FwxDocument doc, string screen, string name)
+    /// <summary>Найти объект экрана по имени экрана и объекта.</summary>
+    /// <returns>Объект экрана с рамкой и ссылкой на элемент.</returns>
+    internal static ScreenObject ScreenObject(FwxDocument doc, string screen, string name)
     {
         var index = doc.Screens.Single(s => s.Name == screen).Index;
-        return doc.ScreenObjects.Single(o => o.ScreenIndex == index && o.Name == name).Element;
+        return doc.ScreenObjects.Single(o => o.ScreenIndex == index && o.Name == name);
     }
+
+    /// <summary>Найти элемент объекта экрана по имени экрана и объекта.</summary>
+    /// <returns>Ссылка на элемент таблицы VIEW_*.</returns>
+    private static VarReference Element(FwxDocument doc, string screen, string name) =>
+        ScreenObject(doc, screen, name).Element;
 
     /// <summary>Имя тега ProcessValue из XML TIA.</summary>
     /// <returns>Имя тега или <c>null</c>, если привязки нет.</returns>

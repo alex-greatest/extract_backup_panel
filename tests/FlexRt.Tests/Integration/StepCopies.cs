@@ -117,6 +117,12 @@ public static class StepCopies
     /// <summary>General поля даты и времени и контрольные I/O field того же формата (TIA V21, TP700 Comfort).</summary>
     public const string DateTimeGeneral = "data/real/steps-datetime-general/results";
 
+    /// <summary>Appearance поля даты и времени в режимах Output и Input/output (TIA V21, TP700 Comfort).</summary>
+    public const string DateTimeAppearance = "data/real/steps-datetime-appearance/results";
+
+    /// <summary>Layout поля даты и времени (Position &amp; size, Margins, FitToLargest) в Output и Input/output (TIA V21, TP700 Comfort).</summary>
+    public const string DateTimeLayout = "data/real/steps-datetime-layout/results";
+
     /// <summary>Папка шаговых копий; её нет — провал теста с сообщением, что копии вне git.</summary>
     /// <param name="folder">Папка копий относительно корня репозитория.</param>
     /// <returns>Абсолютный путь к папке.</returns>

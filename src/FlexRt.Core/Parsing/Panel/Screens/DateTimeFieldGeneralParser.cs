@@ -2,17 +2,21 @@ using FlexRt.Binary;
 using FlexRt.Model.Panel;
 using FlexRt.Model.Panel.Screens;
 using FlexRt.Parsing.Panel.Screens.Objects;
+using FlexRt.Parsing.Panel.Screens.Objects.Fields;
 
 namespace FlexRt.Parsing.Panel.Screens;
 
 /// <summary>
-/// Свойства General поля даты и времени (<see cref="FwxDocument.DateTimeFields"/>): элементы VIEW_IN и VIEW_OUT
-/// с кодами I/O field, отличимые по режиму <c>0x0001</c> в VIEW_IN либо по <c>TIMER (0, 0x37)</c> /
-/// <c>Long date/time format</c> в VIEW_OUT. Сверено с TIA V21 Update 1 (TP700 Comfort) на 23 шагах
-/// <c>data/real/steps-datetime-general/</c>.
+/// Свойства General, Appearance и Layout поля даты и времени (<see cref="FwxDocument.DateTimeFields"/>): элементы VIEW_IN и
+/// VIEW_OUT с кодами I/O field, отличимые по режиму <c>0x0001</c> в VIEW_IN либо по <c>TIMER (0, 0x37)</c> /
+/// <c>Long date/time format</c> в VIEW_OUT. Сверено с TIA V21 Update 1 (TP700 Comfort) на шагах
+/// <c>data/real/steps-datetime-general/</c>, <c>data/real/steps-datetime-appearance/</c> и <c>data/real/steps-datetime-layout/</c>.
 /// </summary>
 internal static class DateTimeFieldGeneralParser
 {
+    /// <summary>Имя владельца для общих сообщений об ошибках чтения стилей (обеспечивает дедупликацию предупреждений).</summary>
+    private const string AppearanceOwner = "поле даты и времени";
+
     /// <summary>Код отображения только даты (ShowDate = true, ShowTime = false).</summary>
     private const int DateFormat = 4;
 
@@ -146,8 +150,8 @@ internal static class DateTimeFieldGeneralParser
         return format is DateFormat or TimeFormat or DateTimeFormat ? (true, null) : null;
     }
 
-    /// <summary>Собрать свойства General уже распознанного Date/time field.</summary>
-    /// <returns>Запись General с проверенным System time и тегом процесса.</returns>
+    /// <summary>Собрать свойства General и Appearance уже распознанного Date/time field.</summary>
+    /// <returns>Запись поля с проверенным System time, тегом процесса и оформлением.</returns>
     /// <exception cref="FwxFormatException">Код отображения даты и времени отсутствует или неизвестен.</exception>
     private static DateTimeFieldGeneral BuildGeneral(
         FwxDocument doc,
@@ -172,6 +176,7 @@ internal static class DateTimeFieldGeneralParser
         }
         var systemTime = TimerLinkReader.Validate(doc, timer, $"объект {obj.Name}");
         var (tagName, tagVia) = systemTime == false ? ReadTag(doc, links) : (null, null);
+        var appearance = FieldStyleBlockReader.ReadThreeLinkBlock(doc, table, item, body, AppearanceOwner);
         return new DateTimeFieldGeneral(
             obj.Element,
             obj.Table == ViewFieldLayout.InTable ? DateTimeFieldMode.InputOutput : DateTimeFieldMode.Output,
@@ -181,7 +186,8 @@ internal static class DateTimeFieldGeneralParser
             systemTime)
         {
             Tag = tagName,
-            TagVia = tagVia
+            TagVia = tagVia,
+            Appearance = appearance
         };
     }
 

@@ -49,6 +49,9 @@
             case Appearance when GraphicField is { } graphicField:
                 <GraphicFieldAppearanceProperties Field="graphicField" />
                 break;
+            case Appearance when DateTimeField is { } dateTimeField:
+                <DateTimeFieldAppearanceProperties Field="dateTimeField" />
+                break;
             case Appearance when Button is { } button:
                 <ButtonAppearanceProperties Button="button" />
                 break;
@@ -88,11 +91,14 @@
                                     AuthorizationRead="@(Field is not null || (SymbolicField?.AuthorizationRead ?? Button?.AuthorizationRead ?? false))"
                                     AllowOperatorControl="Field?.AllowOperatorControl ?? SymbolicField?.AllowOperatorControl ?? Button?.AllowOperatorControl" />
                 break;
-            case Layout when Field is { } f:
-                <div class="object-blocks">
-                    <div class="object-column"><PositionAndSizeProperties Bounds="Object.Bounds" /></div>
-                    <div class="object-column"><TextMarginsProperties Margins="f.Text.Margins" /></div>
-                </div>
+            case Layout when Field is not null || DateTimeField is not null:
+                {
+                    var margins = Field is { } field ? field.Text.Margins : DateTimeField!.Appearance?.Text?.Margins;
+                    <div class="object-blocks">
+                        <div class="object-column"><PositionAndSizeProperties Bounds="Object.Bounds" /></div>
+                        <div class="object-column"><TextMarginsProperties Margins="margins" /></div>
+                    </div>
+                }
                 break;
             case Layout when SymbolicField is { } symbolicField:
                 <SymbolicFieldLayoutProperties Field="symbolicField" Bounds="Object.Bounds" />

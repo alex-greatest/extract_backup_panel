@@ -173,12 +173,13 @@ public static class IoFieldTexts
     /// Стиль рамки, как Border → Style в TIA. Код 1 — одинарная линия: Dash, Dot, DashDot и DashDotDot компилируются в
     /// тот же код (шаги 41–44, файл совпал с Solid), поэтому показывается <c>Solid line</c>.
     /// </summary>
-    /// <returns><c>Solid line</c>, <c>Double line</c>; код не известен — <c>? (код N)</c>.</returns>
-    public static string EdgeStyle(int code) => code switch
+    /// <returns><c>Solid line</c>, <c>Double line</c>; <c>null</c> — «не прочитано»; код не известен — <c>? (код N)</c>.</returns>
+    public static string EdgeStyle(int? code) => code switch
     {
         SingleLine => "Solid line",
         DoubleLine => "Double line",
-        _ => Unknown(code)
+        null => NotRead,
+        _ => Unknown(code.Value)
     };
 
     /// <summary>Выравнивание по горизонтали, как Text format → Alignment в TIA.</summary>
@@ -277,12 +278,12 @@ public static class IoFieldTexts
     /// <summary>Вкладка Events поля Output: TIA его события в файл не пишет (шаг <c>data/real/steps-iofield/</c> 86).</summary>
     public const string OutputEventsAbsent = "У поля Output события в файл не попадают";
 
-    /// <summary>Цвет Limits, который не прочитан (элемент с цветами испорчен или ключа нет).</summary>
-    private const string NotRead = "не прочитано";
+    /// <summary>Обозначение непрочитанного свойства.</summary>
+    public const string NotRead = "не прочитано";
 
     /// <summary>Ячейка цвета Limits: цвет с квадратиком, как у Appearance.</summary>
     /// <returns>Ячейка; цвет не прочитан — «не прочитано».</returns>
-    public static ReportCell LimitColor(int? rgb) => rgb is { } c ? RgbText.Cell(c) : NotRead;
+    public static ReportCell LimitColor(int? rgb) => RgbText.CellOr(rgb, NotRead);
 
     /// <summary>Поле текста (Layout → Margins) в пикселях.</summary>
     /// <returns>Число; поля не прочитаны (элемент PS_Text короче) — «не прочитано».</returns>

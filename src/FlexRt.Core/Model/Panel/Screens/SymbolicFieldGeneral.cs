@@ -35,7 +35,7 @@ public sealed record SymbolicFieldGeneral(
     public bool ListUsesBitNumbers { get; init; }
 
     /// <summary>Оформление поля: рамка, текст, заливка и шрифты по языкам; не прочитано — null.</summary>
-    public SymbolicFieldAppearance? Appearance { get; init; }
+    public FieldAppearance? Appearance { get; init; }
 
     /// <summary>Разрешено ли управление оператору; неизвестно — null.</summary>
     public bool? AllowOperatorControl { get; init; }

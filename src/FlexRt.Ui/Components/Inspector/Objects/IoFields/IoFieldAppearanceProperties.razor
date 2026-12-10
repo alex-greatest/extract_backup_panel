@@ -13,12 +13,7 @@
         </PropertyGroup>
     </div>
     <div class="object-column">
-        <PropertyGroup Title="Border">
-            <ObjectRow Name="Width" Value="Field.Border.Width" Control="ObjectRowControl.Spin" />
-            <ObjectRow Name="Style" Value="@IoFieldTexts.EdgeStyle(Field.Border.EdgeStyle)" Control="ObjectRowControl.Combo" />
-            <ObjectRow Name="Color" Value="RgbText.Cell(Field.Border.ColorRgb)" Control="ObjectRowControl.Combo" />
-            <ObjectRow Name="Background color" Value="RgbText.Cell(Field.Border.BackColorRgb)" Control="ObjectRowControl.Combo" />
-        </PropertyGroup>
+        <FieldBorderProperties Border="Field.Border" StyleText="@IoFieldTexts.EdgeStyle(Field.Border.EdgeStyle)" />
     </div>
 </div>
 

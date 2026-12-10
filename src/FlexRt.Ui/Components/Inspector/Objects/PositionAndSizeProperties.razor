@@ -1,6 +1,6 @@
 @using FlexRt.Model.Panel.Screens
 
-<PropertyGroup Title="Position & size" Class="@Class">
+<PropertyGroup Title="Position & size" Class="@GroupClass">
     <ObjectRow Name="X" Value="Bounds.Left" Control="ObjectRowControl.Spin" />
     <ObjectRow Name="Y" Value="Bounds.Top" Control="ObjectRowControl.Spin" />
     <ObjectRow Name="Width" Value="Bounds.Width" Control="ObjectRowControl.Spin" />
@@ -15,4 +15,7 @@
     /// <summary>Дополнительный CSS-класс блока или null.</summary>
     [Parameter]
     public string? Class { get; set; }
+
+    /// <summary>CSS-классы блока: всегда сетка 2×2, дополненная <see cref="Class"/>.</summary>
+    private string GroupClass => string.IsNullOrEmpty(Class) ? "object-layout-grid" : $"object-layout-grid {Class}";
 }

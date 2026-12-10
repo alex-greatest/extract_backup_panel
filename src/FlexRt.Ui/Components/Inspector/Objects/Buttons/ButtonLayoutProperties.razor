@@ -11,7 +11,7 @@ else
     var picture = normal?.Picture;
     <div class="object-blocks button-layout">
         <div class="object-column">
-            <PositionAndSizeProperties Bounds="Bounds" Class="object-layout-grid" />
+            <PositionAndSizeProperties Bounds="Bounds" />
             <PropertyGroup Title="Fit graphic to size">
                 <div role="radiogroup" aria-label="Fit graphic to size">
                     @PictureSizingOption("No stretching of graphic", Button.StretchPicture == false)
@@ -24,14 +24,6 @@ else
             </PropertyGroup>
         </div>
         <div class="object-column">
-            <PropertyGroup Title="Fit to size">
-                <div class="button-fit-unknown">
-                    <span class="button-fit-mark" role="checkbox" aria-label="Fit object to contents"
-                          aria-checked="mixed" aria-disabled="true">−</span>
-                    <span>Fit object to contents</span>
-                    <span class="button-fit-note">Не определено по FWC</span>
-                </div>
-            </PropertyGroup>
             <PropertyGroup Title="Text margins" Class="object-layout-grid">
                 @{ var text = normal?.Text?.Margins; }
                 @Margins(text?.Left, text?.Right, text?.Top, text?.Bottom, !HasText)
@@ -67,25 +59,29 @@ else
             <span class="anim-radio-box" aria-hidden="true"></span>@label
         </div>;
 
-    /// <summary>Горизонтальное выравнивание картинки.</summary>
-    /// <returns>Right, Center, Left или сообщение о непрочитанном значении.</returns>
-    private static string Horizontal(ButtonPictureLayout? picture) => picture?.HorizontalAlignment switch
-    {
-        0 => "Right",
-        1 => "Center",
-        2 => "Left",
-        _ => "не прочитано"
-    };
+    /// <summary>Горизонтальное выравнивание картинки; у кнопки без графики PS_Position в файле отсутствует.</summary>
+    /// <returns>Right, Center, Left, «Нет в файле» или сообщение о непрочитанном значении.</returns>
+    private string Horizontal(ButtonPictureLayout? picture) => !HasPicture
+        ? "Нет в файле"
+        : picture?.HorizontalAlignment switch
+        {
+            0 => "Right",
+            1 => "Center",
+            2 => "Left",
+            _ => "не прочитано"
+        };
 
-    /// <summary>Вертикальное выравнивание картинки.</summary>
-    /// <returns>Top, Middle, Bottom или сообщение о непрочитанном значении.</returns>
-    private static string Vertical(ButtonPictureLayout? picture) => picture?.VerticalAlignment switch
-    {
-        0 => "Top",
-        1 => "Middle",
-        2 => "Bottom",
-        _ => "не прочитано"
-    };
+    /// <summary>Вертикальное выравнивание картинки; у кнопки без графики PS_Position в файле отсутствует.</summary>
+    /// <returns>Top, Middle, Bottom, «Нет в файле» или сообщение о непрочитанном значении.</returns>
+    private string Vertical(ButtonPictureLayout? picture) => !HasPicture
+        ? "Нет в файле"
+        : picture?.VerticalAlignment switch
+        {
+            0 => "Top",
+            1 => "Middle",
+            2 => "Bottom",
+            _ => "не прочитано"
+        };
 
     /// <summary>Показать четыре отступа текста или картинки в двух столбцах.</summary>
     /// <returns>Строки свойств.</returns>
